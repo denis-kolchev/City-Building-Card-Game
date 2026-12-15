@@ -1,10 +1,16 @@
 #ifndef GAMESESSION_H
 #define GAMESESSION_H
 
-// One game at one computer, for the table window: sends the players'
-// commands to the rules in core/ and keeps what the table shows: names, the
-// event log, the card in flight. Computer players move by themselves, a step
-// at a time, so people can follow them.
+// One game for the table window: sends the players' commands to the rules in
+// core/ and keeps what the table shows: names, the event log, the card in
+// flight. Computer players move by themselves, a step at a time, so people
+// can follow them.
+//
+// A game over the network has a host and clients (see role()). The host keeps
+// the game: the commands of people at other computers come in through
+// playRemote(), and every command it accepts goes out as turnPlayed(). A
+// client only replays the host's turns (playTurn()); the commands of its own
+// player go out as commandRequested(). The bots play at the host.
 //
 // The same model as GameModel.swift of the Mac app, so both apps behave alike.
 
@@ -12,6 +18,7 @@
 
 #include <cbcg/bot.h>
 #include <cbcg/game.h>
+#include <cbcg/protocol.h>
 
 #include <QObject>
 #include <QSet>
@@ -37,15 +44,29 @@ public:
         QString name;
         /// Empty for a person.
         std::optional<BotLevel> bot;
+        /// A person at another computer.
+        bool remote = false;
     };
 
     struct Player {
         int id = 0;
         QString name;
         std::optional<BotLevel> bot;
+        bool remote = false;
 
         bool isBot() const { return bot.has_value(); }
-        Seat seat() const { return { name, bot }; }
+        /// A person at another computer.
+        bool isRemote() const { return remote && !bot; }
+        /// A person at this computer.
+        bool isLocal() const { return !bot && !remote; }
+        Seat seat() const { return { name, bot, remote }; }
+    };
+
+    /// Where the game is kept.
+    enum class Role {
+        Offline, // here, with everyone at this computer
+        Host,    // here; people at other computers send their commands
+        Client,  // at the host; this computer replays the host's turns
     };
 
     struct LogEntry {
@@ -98,8 +119,19 @@ public:
     void start(const QVector<Seat>& seats, quint64 seed);
     /// Continues from any state with the given dice; for tests.
     void start(cbcg::GameState state, const QVector<Seat>& seats, cbcg::DieSource dice);
+    /// The host's game: as start(), and every accepted command comes out as turnPlayed().
+    void host(const QVector<Seat>& seats);
+    void host(const QVector<Seat>& seats, quint64 seed);
+    /// A game the host keeps, from the host's state; this computer's player
+    /// is the one seat that is neither remote nor a bot.
+    void join(cbcg::GameState state, const QVector<Seat>& seats);
+    /// A new game with the same seats; a client waits for the host instead.
+    void restart();
     /// Back to the setup screen.
     void leave();
+
+    Role role() const { return m_role; }
+    bool isNetworkGame() const { return m_role != Role::Offline; }
 
     // ------------------------------------------------------------ state ---
 
@@ -137,7 +169,7 @@ public:
     bool canBuy(CardId card) const { return isHumanTurn() && isBuyable(card); }
     const QVector<SwapChoice>& swapChoices() const { return m_swapChoices; }
 
-    /// A person may act now: it is not a bot's turn.
+    /// A person at this computer may act now: not a bot, not a person elsewhere.
     bool isHumanTurn() const;
     /// A bot is choosing its move.
     bool isBotThinking() const { return m_botThinking; }
@@ -166,6 +198,24 @@ public:
     void swap(const SwapChoice& choice);
     void declineSwap();
 
+    // ---------------------------------------------------------- network ---
+
+    /// Host: a command of the person at another computer in the seat.
+    /// Returns why it is refused; a refused command changes nothing here.
+    std::optional<cbcg::RejectReason> playRemote(int player, const cbcg::Command& command);
+    /// Client: a turn of the host. False when it does not fit this game:
+    /// desynced() asks for the host's state.
+    bool playTurn(const cbcg::protocol::Turn& turn);
+    /// Client: the host's state, after a lost connection or a lost track.
+    void resync(cbcg::GameState state, const QVector<Seat>& seats);
+    /// Client: the host refused a command of this computer's player.
+    void showRejection(cbcg::RejectReason reason);
+    /// Who plays for the seat from now on: a bot for a person who lost the
+    /// connection, and the person again on return.
+    void setSeat(int player, const Seat& seat);
+    /// A line about the connection in the log.
+    void note(const QString& text);
+
 signals:
     /// Anything the table shows changed.
     void changed();
@@ -178,8 +228,24 @@ signals:
     /// The card landed on the table: it bounces.
     void cardLanded(int player, CardId card);
 
+    /// Host: a command was accepted; every client must replay it.
+    void turnPlayed(const cbcg::protocol::Turn& turn);
+    /// Client: this computer's player chose a command for the host.
+    void commandRequested(const cbcg::Command& command);
+    /// Client: a turn of the host did not fit this game.
+    void desynced();
+
 private:
+    void begin(Role role, cbcg::GameState state, const QVector<Seat>& seats, cbcg::DieSource dice);
+    void setPlayers(const QVector<Seat>& seats, int count);
+    /// What a person asked for: played here, or sent to the host.
     void run(const cbcg::Command& command);
+    /// Applies the command here; the host also sends it out.
+    void play(const cbcg::Command& command);
+    /// The log line some commands bring, before they are played.
+    void describe(const cbcg::Command& command);
+    /// Shows what the events changed.
+    void show(const std::vector<cbcg::Event>& events);
     void handle(const cbcg::Event& event);
     void refresh();
     void append(LogEntry::Style style, const QString& text);
@@ -195,7 +261,10 @@ private:
     void playBotMove(const cbcg::Command& command);
 
     CardCatalog m_catalog;
+    Role m_role = Role::Offline;
     std::unique_ptr<cbcg::Game> m_game;
+    /// Client: the dice of the host's turns.
+    cbcg::protocol::DiceQueue m_hostDice;
     QVector<Player> m_players;
     QVector<LogEntry> m_log;
     QString m_notice;

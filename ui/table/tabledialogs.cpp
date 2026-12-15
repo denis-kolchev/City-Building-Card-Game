@@ -357,6 +357,9 @@ void VictoryOverlay::present()
         grid->addWidget(new QLabel(GameSession::coinsText(m_session->coins(player.id)), m_standings), row + 1, 2);
     }
 
+    // At a client the host decides whether to play again.
+    m_playAgain->setVisible(m_session->role() != GameSession::Role::Client);
+
     setGeometry(parentWidget()->rect());
     raise();
     show();

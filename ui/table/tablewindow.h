@@ -14,12 +14,16 @@
 #include <QWidget>
 
 class CardFlightLayer;
+class LobbyWidget;
 class MarketWidget;
+class NetworkClient;
+class NetworkHost;
 class PlayerBoardWidget;
 class QButtonGroup;
 class QComboBox;
 class QGridLayout;
 class QLineEdit;
+class QPushButton;
 class QScrollArea;
 class QStackedWidget;
 class QTimer;
@@ -29,7 +33,8 @@ class SwapDialog;
 class TurnPanel;
 class VictoryOverlay;
 
-/// The number of players, their names and who of them are bots.
+/// The number of players, their names and who of them are bots or people
+/// at other computers.
 class SetupWidget : public QWidget
 {
     Q_OBJECT
@@ -38,13 +43,18 @@ public:
     explicit SetupWidget(QWidget *parent = nullptr);
 
 signals:
+    /// Remote seats ask for a network game, hosted here.
     void startRequested(const QVector<GameSession::Seat>& seats);
+    void joinRequested();
 
 private:
     void setPlayerCount(int count);
     void requestStart();
+    /// "Open Table" when someone plays from another computer.
+    void refreshStartButton();
 
     int m_playerCount = 2;
+    QPushButton *m_start = nullptr;
     QVector<QWidget *> m_rows;
     QVector<QLineEdit *> m_names;
     QVector<QComboBox *> m_players;
@@ -113,10 +123,18 @@ public:
     GameSession *session() const { return m_session; }
 
 private:
+    void start(const QVector<GameSession::Seat>& seats);
+    void joinNetworkGame();
+    /// Closes the table or leaves it, and drops the network.
+    void closeNetwork();
+
     GameSession *m_session;
     QStackedWidget *m_stack;
     SetupWidget *m_setup;
+    LobbyWidget *m_lobby;
     GameView *m_game;
+    NetworkHost *m_host = nullptr;
+    NetworkClient *m_client = nullptr;
 };
 
 #endif // TABLEWINDOW_H

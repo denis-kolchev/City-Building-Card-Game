@@ -97,15 +97,55 @@ void GameSession::start(const QVector<Seat>& seats, quint64 seed)
 
 void GameSession::start(cbcg::GameState state, const QVector<Seat>& seats, cbcg::DieSource dice)
 {
-    stopBots();
-    m_game = std::make_unique<cbcg::Game>(std::move(state), std::move(dice));
+    begin(Role::Offline, std::move(state), seats, std::move(dice));
+}
 
+void GameSession::host(const QVector<Seat>& seats)
+{
+    host(seats, QRandomGenerator::global()->generate64());
+}
+
+void GameSession::host(const QVector<Seat>& seats, quint64 seed)
+{
+    const int count = std::clamp(int(seats.size()), int(kMinPlayers), int(kMaxPlayers));
+    begin(Role::Host, cbcg::Game::initialState(count), seats, cbcg::randomDice(seed));
+}
+
+void GameSession::join(cbcg::GameState state, const QVector<Seat>& seats)
+{
+    m_hostDice.clear();
+    begin(Role::Client, std::move(state), seats, m_hostDice.source());
+}
+
+void GameSession::restart()
+{
+    QVector<Seat> seats;
+    for (const Player& player : std::as_const(m_players)) {
+        seats.push_back(player.seat());
+    }
+    switch (m_role) {
+    case Role::Offline: start(seats); break;
+    case Role::Host: host(seats); break;
+    case Role::Client: break;
+    }
+}
+
+void GameSession::setPlayers(const QVector<Seat>& seats, int count)
+{
     m_players.clear();
-    for (int index = 0; index < int(m_game->state().players.size()); ++index) {
+    for (int index = 0; index < count; ++index) {
         const Seat seat = index < seats.size() ? seats[index] : Seat{};
         const QString name = seat.name.trimmed();
-        m_players.push_back({ index, name.isEmpty() ? defaultName(index) : name, seat.bot });
+        m_players.push_back({ index, name.isEmpty() ? defaultName(index) : name, seat.bot, seat.remote });
     }
+}
+
+void GameSession::begin(Role role, cbcg::GameState state, const QVector<Seat>& seats, cbcg::DieSource dice)
+{
+    stopBots();
+    m_role = role;
+    m_game = std::make_unique<cbcg::Game>(std::move(state), std::move(dice));
+    setPlayers(seats, int(m_game->state().players.size()));
 
     m_log.clear();
     m_notice.clear();
@@ -124,6 +164,7 @@ void GameSession::start(cbcg::GameState state, const QVector<Seat>& seats, cbcg:
 void GameSession::leave()
 {
     stopBots();
+    m_role = Role::Offline;
     m_game.reset();
     m_flight.reset();
     emit gameLeft();
@@ -211,7 +252,7 @@ bool GameSession::canRollTwo() const
 bool GameSession::isHumanTurn() const
 {
     const Player* player = active();
-    return player && phase() != cbcg::Phase::GameOver && !player->isBot();
+    return player && phase() != cbcg::Phase::GameOver && player->isLocal();
 }
 
 bool GameSession::isActivated(CardId card, int player) const
@@ -264,15 +305,20 @@ void GameSession::rollDice(int count)
 
 void GameSession::keepRoll()
 {
-    if (const Player* player = active(); player && phase() == cbcg::Phase::RerollDecision) {
-        append(LogEntry::Style::Dice, tr("%1 keeps the roll").arg(player->name));
-    }
     run(cbcg::KeepRoll{});
 }
 
 void GameSession::reroll()
 {
     const int diceCount = std::max(int(dice().size()), 1);
+    if (m_role == Role::Client) {
+        // The host plays both; this game changes only when its turns come back.
+        if (phase() == cbcg::Phase::RerollDecision) {
+            run(cbcg::Reroll{});
+            run(cbcg::RollDice{ diceCount });
+        }
+        return;
+    }
     rerollOnly();
     if (phase() == cbcg::Phase::Roll) {
         rollDice(diceCount);
@@ -281,9 +327,6 @@ void GameSession::reroll()
 
 void GameSession::rerollOnly()
 {
-    if (const Player* player = active(); player && phase() == cbcg::Phase::RerollDecision) {
-        append(LogEntry::Style::Dice, tr("%1 rolls again").arg(player->name));
-    }
     run(cbcg::Reroll{});
 }
 
@@ -294,9 +337,6 @@ void GameSession::buy(CardId card)
 
 void GameSession::pass()
 {
-    if (const Player* player = active(); player && phase() == cbcg::Phase::Build) {
-        append(LogEntry::Style::Build, tr("%1 builds nothing").arg(player->name));
-    }
     run(cbcg::Pass{});
 }
 
@@ -315,17 +355,146 @@ void GameSession::run(const cbcg::Command& command)
     if (!m_game) {
         return;
     }
+    if (m_role == Role::Client) {
+        if (isHumanTurn()) {
+            emit commandRequested(command);
+        }
+        return;
+    }
+    play(command);
+}
+
+void GameSession::play(const cbcg::Command& command)
+{
     m_notice.clear();
+    describe(command);
+    const int player = m_game->state().activePlayer;
     const auto events = m_game->apply(command);
+    const bool rejected = events.size() == 1 && std::holds_alternative<cbcg::CommandRejected>(events.front());
+    if (m_role == Role::Host && !rejected) {
+        // Before anything reacts to the change, so the turns go out in order.
+        emit turnPlayed(cbcg::protocol::makeTurn(player, command, events, m_game->state()));
+    }
+    show(events);
+}
+
+void GameSession::describe(const cbcg::Command& command)
+{
+    const Player* player = active();
+    if (!player) {
+        return;
+    }
+    if (std::holds_alternative<cbcg::KeepRoll>(command) && phase() == cbcg::Phase::RerollDecision) {
+        append(LogEntry::Style::Dice, tr("%1 keeps the roll").arg(player->name));
+    } else if (std::holds_alternative<cbcg::Reroll>(command) && phase() == cbcg::Phase::RerollDecision) {
+        append(LogEntry::Style::Dice, tr("%1 rolls again").arg(player->name));
+    } else if (std::holds_alternative<cbcg::Pass>(command) && phase() == cbcg::Phase::Build) {
+        append(LogEntry::Style::Build, tr("%1 builds nothing").arg(player->name));
+    }
+}
+
+void GameSession::show(const std::vector<cbcg::Event>& events)
+{
+    const int flightsBefore = m_nextFlightId;
     refresh();
     for (const cbcg::Event& event : events) {
         handle(event);
     }
     emit changed();
-    if (m_flight) {
+    if (m_flight && m_nextFlightId != flightsBefore) {
         emit flightStarted(m_flight->id, m_flight->player, m_flight->card);
     }
     scheduleBotMove();
+}
+
+// --------------------------------------------------------------- network ---
+
+std::optional<cbcg::RejectReason> GameSession::playRemote(int player, const cbcg::Command& command)
+{
+    if (!m_game || m_role != Role::Host) {
+        return cbcg::RejectReason::WrongPhase;
+    }
+    if (phase() == cbcg::Phase::GameOver) {
+        return cbcg::RejectReason::GameOver;
+    }
+    if (player != activePlayer() || player < 0 || player >= m_players.size() || !m_players[player].isRemote()) {
+        return cbcg::RejectReason::WrongPhase;
+    }
+    // Tried on a copy first: a refused command must not reach this table's log.
+    cbcg::Game trial = *m_game;
+    const auto events = trial.apply(command);
+    if (events.size() == 1) {
+        if (const auto* rejected = std::get_if<cbcg::CommandRejected>(&events.front())) {
+            return rejected->reason;
+        }
+    }
+    play(command);
+    return std::nullopt;
+}
+
+bool GameSession::playTurn(const cbcg::protocol::Turn& turn)
+{
+    if (!m_game || m_role != Role::Client) {
+        return false;
+    }
+    m_notice.clear();
+    describe(turn.command);
+    const auto events = cbcg::protocol::replay(*m_game, m_hostDice, turn);
+    if (!events) {
+        emit desynced();
+        return false;
+    }
+    show(*events);
+    return true;
+}
+
+void GameSession::resync(cbcg::GameState state, const QVector<Seat>& seats)
+{
+    if (m_role != Role::Client || !m_game || state.players.size() != m_game->state().players.size()) {
+        join(std::move(state), seats);
+        return;
+    }
+    m_hostDice.clear();
+    m_game = std::make_unique<cbcg::Game>(std::move(state), m_hostDice.source());
+    setPlayers(seats, int(m_game->state().players.size()));
+    m_flight.reset();
+    m_notice.clear();
+    refresh();
+    emit changed();
+}
+
+void GameSession::showRejection(cbcg::RejectReason reason)
+{
+    if (!m_game) {
+        return;
+    }
+    m_notice = rejectText(reason);
+    append(LogEntry::Style::Warning, m_notice);
+    emit changed();
+}
+
+void GameSession::setSeat(int player, const Seat& seat)
+{
+    if (player < 0 || player >= m_players.size()) {
+        return;
+    }
+    Player& seated = m_players[player];
+    if (const QString name = seat.name.trimmed(); !name.isEmpty()) {
+        seated.name = name;
+    }
+    seated.bot = seat.bot;
+    seated.remote = seat.remote;
+    if (m_game) {
+        emit changed();
+        scheduleBotMove();
+    }
+}
+
+void GameSession::note(const QString& text)
+{
+    if (m_game) {
+        append(LogEntry::Style::Warning, text);
+    }
 }
 
 // ------------------------------------------------------------------ bots ---
@@ -334,7 +503,8 @@ void GameSession::scheduleBotMove()
 {
     stopBots();
     const Player* player = active();
-    if (!m_game || phase() == cbcg::Phase::GameOver || !player || !player->isBot()) {
+    // A client's bots play at the host.
+    if (!m_game || m_role == Role::Client || phase() == cbcg::Phase::GameOver || !player || !player->isBot()) {
         return;
     }
     m_botTimer->start(std::max(m_botDelay, 0));

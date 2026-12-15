@@ -11,8 +11,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(CBCG_BUILD_TESTS "Build the game rules tests" ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Multimedia)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Multimedia)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Multimedia Network)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Multimedia Network)
 
 if(QT_VERSION_MAJOR EQUAL 6)
     find_package(Qt6 REQUIRED COMPONENTS StateMachine)
@@ -33,6 +33,15 @@ add_library(cbcg_logic STATIC
 )
 target_include_directories(cbcg_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(cbcg_logic PUBLIC cbcg::core Qt${QT_VERSION_MAJOR}::Core)
+
+# The network game: a host and its clients keep one GameSession in step.
+add_library(cbcg_net STATIC
+    net/netmessages.h net/netmessages.cpp
+    net/netconnection.h net/netconnection.cpp
+    net/networkhost.h net/networkhost.cpp
+    net/networkclient.h net/networkclient.cpp
+)
+target_link_libraries(cbcg_net PUBLIC cbcg_logic Qt${QT_VERSION_MAJOR}::Network)
 
 set(PROJECT_SOURCES
         main.cpp
@@ -89,6 +98,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         ui/table/tablewidgets.h ui/table/tablewidgets.cpp
         ui/table/tabledialogs.h ui/table/tabledialogs.cpp
         ui/table/tablewindow.h ui/table/tablewindow.cpp
+        ui/table/lobbywidget.h ui/table/lobbywidget.cpp
         ui/languagemanager.h ui/languagemanager.cpp
         translations/translations.qrc
     )
@@ -120,7 +130,7 @@ else()
     endif()
 endif()
 
-target_link_libraries(CityBuildingCardGame PRIVATE cbcg_logic)
+target_link_libraries(CityBuildingCardGame PRIVATE cbcg_logic cbcg_net)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::StateMachine)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia)

@@ -13,8 +13,11 @@ add_executable(cbcg_qt_tests
     testgame.h testgame.cpp
     test_catalog.cpp
     test_adapter.cpp
+    sessiontesting.h
+    test_session_roles.cpp
+    test_network.cpp
 )
-target_link_libraries(cbcg_qt_tests PRIVATE cbcg_logic Catch2::Catch2)
+target_link_libraries(cbcg_qt_tests PRIVATE cbcg_logic cbcg_net Catch2::Catch2)
 
 # The card data reader looks for the INI next to the executable.
 add_custom_command(TARGET cbcg_qt_tests POST_BUILD

@@ -3,6 +3,7 @@
 
 #include "../../carddataconfigreader.h"
 #include "cardflight.h"
+#include "lobbywidget.h"
 #include "tabledialogs.h"
 #include "tablestyle.h"
 #include "tablewidgets.h"
@@ -31,6 +32,8 @@
 #include <QStackedWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace {
 
@@ -86,6 +89,9 @@ protected:
         p.drawRoundedRect(QRectF(rect()), 10, 10);
     }
 };
+
+/// The "who plays" choice for a person at another computer.
+constexpr int kNetworkPlayer = -2;
 
 /// Where the "fit the table to the window" choice is kept.
 const QString kFitToWindowKey = QStringLiteral("fitTableToWindow");
@@ -162,7 +168,10 @@ SetupWidget::SetupWidget(QWidget *parent)
         for (auto level : { GameSession::BotLevel::Easy, GameSession::BotLevel::Normal, GameSession::BotLevel::Hard }) {
             who->addItem(GameSession::botName(level), int(level));
         }
+        who->insertSeparator(who->count());
+        who->addItem(tr("Network Player"), kNetworkPlayer);
         who->setCurrentIndex(index == 0 ? 0 : who->findData(int(GameSession::BotLevel::Normal)));
+        connect(who, &QComboBox::currentIndexChanged, this, &SetupWidget::refreshStartButton);
         rowLayout->addWidget(name, 1);
         rowLayout->addWidget(who);
         formLayout->addWidget(row);
@@ -173,11 +182,17 @@ SetupWidget::SetupWidget(QWidget *parent)
     outer->addWidget(form, 0, Qt::AlignHCenter);
     outer->addSpacing(28);
 
-    auto *start = new QPushButton(tr("Start Game"), this);
-    start->setMinimumSize(160, 36);
-    start->setDefault(true);
-    connect(start, &QPushButton::clicked, this, &SetupWidget::requestStart);
-    outer->addWidget(start, 0, Qt::AlignHCenter);
+    m_start = new QPushButton(tr("Start Game"), this);
+    m_start->setMinimumSize(160, 36);
+    m_start->setDefault(true);
+    connect(m_start, &QPushButton::clicked, this, &SetupWidget::requestStart);
+    outer->addWidget(m_start, 0, Qt::AlignHCenter);
+    outer->addSpacing(8);
+    auto *join = new QPushButton(tr("Join a Network Game\u2026"), this);
+    join->setFlat(true);
+    join->setCursor(Qt::PointingHandCursor);
+    connect(join, &QPushButton::clicked, this, &SetupWidget::joinRequested);
+    outer->addWidget(join, 0, Qt::AlignHCenter);
     outer->addStretch();
 
     setPlayerCount(m_playerCount);
@@ -189,6 +204,19 @@ void SetupWidget::setPlayerCount(int count)
     for (int index = 0; index < m_rows.size(); ++index) {
         m_rows[index]->setVisible(index < count);
     }
+    refreshStartButton();
+}
+
+void SetupWidget::refreshStartButton()
+{
+    if (!m_start) {
+        return;
+    }
+    bool network = false;
+    for (int index = 0; index < m_playerCount && index < m_players.size(); ++index) {
+        network = network || m_players[index]->currentData().toInt() == kNetworkPlayer;
+    }
+    m_start->setText(network ? tr("Open Table") : tr("Start Game"));
 }
 
 void SetupWidget::requestStart()
@@ -201,6 +229,7 @@ void SetupWidget::requestStart()
         if (level >= 0) {
             seat.bot = GameSession::BotLevel(level);
         }
+        seat.remote = level == kNetworkPlayer;
         seats.push_back(seat);
     }
     emit startRequested(seats);
@@ -551,17 +580,25 @@ TableWindow::TableWindow(QWidget *parent)
     m_session->setCardCatalog(reader.readCatalog());
 
     m_setup = new SetupWidget(m_stack);
+    m_lobby = new LobbyWidget(m_stack);
     m_game = new GameView(m_session, m_stack);
     m_stack->addWidget(m_setup);
+    m_stack->addWidget(m_lobby);
     m_stack->addWidget(m_game);
     setCentralWidget(m_stack);
 
-    connect(m_setup, &SetupWidget::startRequested, m_session, [this](const QVector<GameSession::Seat>& seats) {
-        m_session->start(seats);
+    connect(m_setup, &SetupWidget::startRequested, this, &TableWindow::start);
+    connect(m_setup, &SetupWidget::joinRequested, this, &TableWindow::joinNetworkGame);
+    connect(m_lobby, &LobbyWidget::back, this, [this]() {
+        closeNetwork();
+        m_stack->setCurrentWidget(m_setup);
     });
     connect(m_game, &GameView::newGameRequested, m_session, &GameSession::leave);
     connect(m_session, &GameSession::gameStarted, this, [this]() { m_stack->setCurrentWidget(m_game); });
-    connect(m_session, &GameSession::gameLeft, this, [this]() { m_stack->setCurrentWidget(m_setup); });
+    connect(m_session, &GameSession::gameLeft, this, [this]() {
+        closeNetwork();
+        m_stack->setCurrentWidget(m_setup);
+    });
 
     QMenu *game = menuBar()->addMenu(tr("&Game"));
     QAction *newGame = game->addAction(tr("&New Game"), m_session, &GameSession::leave);
@@ -605,4 +642,57 @@ TableWindow::TableWindow(QWidget *parent)
     setWindowTitle(tr("City Builder"));
     setMinimumSize(1000, 680);
     resize(1280, 820);
+}
+
+// -------------------------------------------------------------- network ---
+
+void TableWindow::start(const QVector<GameSession::Seat>& seats)
+{
+    const bool network = std::any_of(seats.begin(), seats.end(), [](const auto& seat) { return seat.remote; });
+    if (!network) {
+        m_session->start(seats);
+        return;
+    }
+
+    closeNetwork();
+    m_host = new NetworkHost(m_session, this);
+    if (!m_host->open(seats, LobbyWidget::hostPort())) {
+        QMessageBox::warning(this, tr("Network Game"),
+                             tr("Could not open the table on port %1: %2")
+                                 .arg(LobbyWidget::hostPort())
+                                 .arg(m_host->errorString()));
+        closeNetwork();
+        return;
+    }
+    m_lobby->showHost(m_host);
+    m_stack->setCurrentWidget(m_lobby);
+}
+
+void TableWindow::joinNetworkGame()
+{
+    closeNetwork();
+    m_client = new NetworkClient(m_session, this);
+    // The game itself shows what goes wrong once it has started.
+    connect(m_client, &NetworkClient::statusChanged, this, [this]() {
+        if (m_client && m_client->status() == NetworkClient::Status::Closed && m_session->isPlaying()) {
+            QMessageBox::information(this, tr("Network Game"), m_client->message());
+        }
+    });
+    m_lobby->showJoin(m_client);
+    m_stack->setCurrentWidget(m_lobby);
+}
+
+void TableWindow::closeNetwork()
+{
+    if (m_host) {
+        m_host->close();
+        m_host->deleteLater();
+        m_host = nullptr;
+    }
+    if (m_client) {
+        m_client->blockSignals(true);
+        m_client->leave();
+        m_client->deleteLater();
+        m_client = nullptr;
+    }
 }
