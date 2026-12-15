@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// The number of players and their names.
+/// The number of players, their names and who of them are bots.
 struct SetupView: View {
     @Environment(GameModel.self) private var model
     @State private var playerCount = 2
     @State private var names: [String] = Array(repeating: "", count: GameModel.maxPlayers)
+    /// The first seat is a person's, the others are Normal bots, unless changed.
+    @State private var bots: [GameModel.BotLevel?] = [nil] + Array(repeating: .normal, count: GameModel.maxPlayers - 1)
 
     var body: some View {
         VStack(spacing: 28) {
@@ -27,20 +29,31 @@ struct SetupView: View {
                 .pickerStyle(.segmented)
 
                 ForEach(0..<playerCount, id: \.self) { index in
-                    TextField(
-                        String(localized: "Name of player \(index + 1)"),
-                        text: $names[index],
-                        prompt: Text(GameModel.defaultName(index))
-                    )
+                    HStack {
+                        TextField(
+                            String(localized: "Name of player \(index + 1)"),
+                            text: $names[index],
+                            prompt: Text(GameModel.defaultName(index))
+                        )
+                        Picker(String(localized: "Who plays for player \(index + 1)"), selection: $bots[index]) {
+                            Label("Human", systemImage: "person.fill").tag(GameModel.BotLevel?.none)
+                            Divider()
+                            ForEach(GameModel.BotLevel.allCases, id: \.self) { level in
+                                Label(level.name, systemImage: "cpu").tag(GameModel.BotLevel?.some(level))
+                            }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
                 }
             }
             .formStyle(.grouped)
-            .frame(width: 420)
+            .frame(width: 480)
             .fixedSize(horizontal: false, vertical: true)
             .scrollDisabled(true)
 
             Button {
-                model.start(names: Array(names.prefix(playerCount)))
+                model.start(seats: (0..<playerCount).map { GameModel.Seat(name: names[$0], bot: bots[$0]) })
             } label: {
                 Text("Start Game")
                     .frame(minWidth: 160)

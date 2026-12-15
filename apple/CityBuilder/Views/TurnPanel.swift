@@ -11,6 +11,11 @@ struct TurnPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Turn").font(.caption).foregroundStyle(.secondary)
                     Text(active.name).font(.title2.bold())
+                    if let bot = active.bot {
+                        Label(bot.name, systemImage: "cpu")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
@@ -42,6 +47,22 @@ struct TurnPanel: View {
 
     @ViewBuilder
     private var actions: some View {
+        if let active = model.active, active.isBot, model.phase != .gameOver {
+            // A bot's turn: nothing to press, only to watch.
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(model.isBotThinking
+                     ? String(localized: "\(active.name) is thinking…")
+                     : String(localized: "\(active.name) is making a move…"))
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            humanActions
+        }
+    }
+
+    @ViewBuilder
+    private var humanActions: some View {
         switch model.phase {
         case .roll:
             VStack(alignment: .leading, spacing: 8) {

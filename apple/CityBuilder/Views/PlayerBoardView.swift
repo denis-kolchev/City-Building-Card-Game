@@ -65,16 +65,29 @@ struct PlayerBoardView: View {
         .cardSpot(.board(player: player.id))
     }
 
+    private var icon: String {
+        if player.isBot {
+            return isActive ? "cpu.fill" : "cpu"
+        }
+        return isActive ? "person.crop.circle.fill" : "person.crop.circle"
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: isActive ? "person.crop.circle.fill" : "person.crop.circle")
+            Image(systemName: icon)
                 .font(.title2)
                 .foregroundStyle(isActive ? Color.accentColor : .secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.name).font(.headline)
-                Text("Landmarks: \(player.landmarksBuilt) of \(Card.landmarks.count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if let bot = player.bot {
+                        Text("\(bot.name) · Landmarks: \(player.landmarksBuilt) of \(Card.landmarks.count)")
+                    } else {
+                        Text("Landmarks: \(player.landmarksBuilt) of \(Card.landmarks.count)")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer()
             Text("\(player.coins) 🪙")

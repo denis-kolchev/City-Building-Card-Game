@@ -82,6 +82,33 @@ struct Event {
     RejectReason reason = RejectReason::WrongPhase;
 };
 
+/// The computer players' levels, as cbcg::BotLevel.
+enum class BotLevel : std::uint8_t {
+    Easy,
+    Normal,
+    Hard,
+};
+
+enum class CommandKind : std::uint8_t {
+    RollDice,    // dice
+    KeepRoll,
+    Reroll,
+    Buy,         // card
+    Pass,
+    SwapCards,   // opponent, give, take
+    DeclineSwap,
+};
+
+/// One cbcg::Command, flattened, as a bot chose it.
+struct BotMove {
+    CommandKind kind = CommandKind::Pass;
+    int dice = 0;
+    int card = -1;
+    int opponent = -1;
+    int give = -1;
+    int take = -1;
+};
+
 // ------------------------------------------------------------- the cards ---
 
 int cardCount();
@@ -101,6 +128,20 @@ bool isLandmark(int card);
 bool isSwappable(int card);
 
 // --------------------------------------------------------------- a game ---
+
+/// A frozen copy of a game's state. A bot may think about it on any thread:
+/// the game it came from goes on independently.
+class Snapshot {
+public:
+    /// The move a bot of `level` makes for the active player. A Hard bot can
+    /// take a second or so; call this off the main thread.
+    BotMove botMove(BotLevel level, std::uint64_t seed) const;
+
+private:
+    friend class Session;
+    struct Impl;
+    std::shared_ptr<const Impl> m_impl;
+};
 
 /// One game. Copies share the same game, like references.
 class Session {
@@ -140,6 +181,9 @@ public:
     bool canRollTwo() const;
     bool canBuy(int card) const;
     bool canSwap(int opponent, int give, int take) const;
+
+    /// The state as it is now, for a bot.
+    Snapshot snapshot() const;
 
 private:
     struct Impl;

@@ -68,6 +68,61 @@ struct GameModelTests {
         #expect(model.landingCount(wheat, of: buyer) == 1)
     }
 
+    /// Bots alone play a game to the end, with no rejected moves.
+    @Test func botsPlayAWholeGame() async throws {
+        let model = GameModel()
+        model.botDelay = .zero
+        model.start(seats: [
+            GameModel.Seat(name: "Easy", bot: .easy),
+            GameModel.Seat(name: "Normal", bot: .normal),
+            GameModel.Seat(name: "Also Normal", bot: .normal),
+        ], seed: 11)
+
+        await model.waitForBots()
+
+        #expect(model.phase == .gameOver)
+        let winner = try #require(model.winner)
+        #expect(model.players[winner].landmarksBuilt == 4)
+        #expect(!model.log.contains { $0.style == .warning })
+    }
+
+    /// A bot moves after a person's turn and hands the turn back; meanwhile
+    /// the person can build nothing.
+    @Test(arguments: [GameModel.BotLevel.easy, .normal, .hard])
+    func botTakesItsTurnAfterThePerson(level: GameModel.BotLevel) async throws {
+        let model = GameModel()
+        model.botDelay = .zero
+        model.start(seats: [GameModel.Seat(name: "Anna", bot: nil), GameModel.Seat(name: "Bot", bot: level)], seed: 5)
+        #expect(model.isHumanTurn)
+
+        model.rollDice(1)
+        try #require(model.phase == .build)
+        model.pass()
+
+        #expect(model.activePlayer == 1)
+        #expect(!model.isHumanTurn)
+        #expect(Card.all.allSatisfy { !model.canBuy($0) })
+
+        await model.waitForBots()
+
+        #expect(model.activePlayer == 0)
+        #expect(model.phase == .roll)
+        #expect(model.isHumanTurn)
+        #expect(model.log.contains { $0.text.contains("Bot") && $0.style == .dice })
+        #expect(!model.log.contains { $0.style == .warning })
+    }
+
+    /// Leaving the game stops the bots: none moves in the next game.
+    @Test func leavingStopsTheBots() async {
+        let model = GameModel()
+        model.botDelay = .seconds(60)
+        model.start(seats: [GameModel.Seat(name: "Bot", bot: .normal), GameModel.Seat(name: "B", bot: nil)], seed: 2)
+        model.leave()
+        await model.waitForBots()
+        #expect(!model.isPlaying)
+        #expect(model.log.allSatisfy { $0.style == .turn })
+    }
+
     /// Plays whole games through the model with simple bots, from the start to
     /// the victory screen, for 2, 3 and 4 players.
     @Test(arguments: [2, 3, 4])

@@ -42,6 +42,7 @@ the [Machi Koro Wikipedia page](https://en.wikipedia.org/wiki/Machi_Koro).
 
 - Interactive UI made with Qt 6.8 framework and C++17.
 - Multiplayer support [in development]
+- Computer players of three levels in the Mac app (see [apple/README.md](apple/README.md))
 
 ## Gameplay Description
 ### Start Menu (Offline mode) - Choose Number of Players

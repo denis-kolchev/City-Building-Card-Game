@@ -70,9 +70,10 @@ struct GameView: View {
         .animation(.easeInOut(duration: 0.3), value: model.phase == .gameOver)
     }
 
-    /// Shown while the game is in the phase; the dialog itself decides how to leave it.
+    /// Shown while a person's game is in the phase; the dialog itself decides
+    /// how to leave it. Bots decide without dialogs.
     private func dialog(_ phase: GameModel.Phase) -> Binding<Bool> {
-        Binding(get: { model.phase == phase }, set: { _ in })
+        Binding(get: { model.phase == phase && model.isHumanTurn }, set: { _ in })
     }
 }
 
@@ -257,7 +258,7 @@ struct VictoryView: View {
                 HStack {
                     Button("New Game") { model.leave() }
                     Button("Play Again") {
-                        model.start(names: model.players.map(\.name))
+                        model.start(seats: model.players.map(\.seat))
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)

@@ -9,7 +9,7 @@
 //     }
 //
 // Bots see only the state, never the dice to come. They measure income with
-// the rules themselves: every roll total is played on a copy of the game.
+// the rules themselves: every roll total is paid out on a copy of the state.
 
 #include "game.h"
 
@@ -20,29 +20,27 @@
 namespace cbcg {
 
 enum class BotLevel : std::uint8_t {
-    Easy,   // plays by simple habits: landmarks when it can, random cards otherwise
+    Easy,   // like Normal, but often settles for a worse card
     Normal, // counts the coins each card brings and builds what wins soonest
-    Hard,   // also plans the next card and slows down the leading opponent
+    Hard,   // plays the best few choices to the end of the game many times
 };
 
 inline constexpr int kBotLevelCount = 3;
 
 /// How a bot weighs its choices. The levels are presets of these.
 struct BotSettings {
-    /// Plays by habits instead of counting; the other settings are then unused.
-    bool habits = false;
     /// Rounds that one missing landmark adds to the estimate of the rounds to
     /// win: landmarks are bought one per turn.
     double roundsPerLandmark = 0.5;
-    /// How much an opponent's gain counts against the bot's own: 0 ignores the
-    /// opponents, 1 counts their gain like the bot's loss.
-    double opponentWeight = 0;
-    /// Also considers which establishment to buy on the next turn, so cards
-    /// that work together (a Cheese Factory and Animal Farms) are seen.
-    bool lookAhead = false;
     /// Picks at random among choices that are at most this much worse than
-    /// the best one (a fraction of the best score), so games vary.
+    /// the best one (a fraction of the best score), so games vary. Large
+    /// values make the bot weaker.
     double tolerance = 0;
+    /// Building: plays each of the `candidates` best-looking choices to the
+    /// end this many times, with random dice and Normal bots in every seat,
+    /// and takes the one that wins most often. 0 trusts the estimate.
+    int rollouts = 0;
+    int candidates = 5;
 };
 
 BotSettings botSettings(BotLevel level);
@@ -71,7 +69,6 @@ public:
     const BotSettings& settings() const { return m_settings; }
 
 private:
-    Command chooseByHabit(const GameState& state, const std::vector<Command>& legal);
     Command chooseRoll(const GameState& state);
     Command chooseReroll(const GameState& state);
     Command chooseSwap(const GameState& state, const std::vector<Command>& legal);
@@ -82,7 +79,7 @@ private:
         double score; // lower is better
     };
     Command pick(const std::vector<Option>& options);
-    bool randomChance(double probability);
+    Command pickByRollouts(const GameState& state, std::vector<Option> options);
 
     BotSettings m_settings;
     std::mt19937_64 m_random;

@@ -3,9 +3,30 @@ import Foundation
 import Observation
 
 /// One game on one Mac: sends the players' commands to the core and keeps the
-/// state the views show, updated after the events of each command.
+/// state the views show, updated after the events of each command. Computer
+/// players move by themselves, a step at a time, so people can follow them.
 @Observable
 final class GameModel {
+    /// A computer player's level; the bots live in the core (cbcg::Bot).
+    nonisolated enum BotLevel: Int, CaseIterable, Hashable, Sendable {
+        case easy, normal, hard
+
+        var name: String {
+            switch self {
+            case .easy: String(localized: "Easy Bot")
+            case .normal: String(localized: "Normal Bot")
+            case .hard: String(localized: "Hard Bot")
+            }
+        }
+    }
+
+    /// Who sits at the table before the game starts.
+    struct Seat: Equatable {
+        var name: String
+        /// nil for a person.
+        var bot: BotLevel?
+    }
+
     enum Phase: Equatable {
         case roll
         case rerollDecision
@@ -17,6 +38,8 @@ final class GameModel {
     struct Player: Identifiable, Equatable {
         let id: Int
         let name: String
+        /// nil for a person.
+        let bot: BotLevel?
         var coins = 0
         /// Copies of each card, by card id.
         var cards: [Int] = Array(repeating: 0, count: Card.all.count)
@@ -24,6 +47,8 @@ final class GameModel {
         func count(_ card: Card) -> Int { cards[card.id] }
         func has(_ card: Card) -> Bool { count(card) > 0 }
         var landmarksBuilt: Int { Card.landmarks.filter(has).count }
+        var isBot: Bool { bot != nil }
+        var seat: Seat { Seat(name: name, bot: bot) }
     }
 
     struct LogEntry: Identifiable, Equatable {
@@ -75,21 +100,39 @@ final class GameModel {
     private(set) var buyable: Set<Card> = []
     private(set) var swapChoices: [SwapChoice] = []
 
+    /// A bot is choosing its move.
+    private(set) var isBotThinking = false
+    /// The pause before each bot move, so people can see what happens.
+    @ObservationIgnored var botDelay: Duration = .milliseconds(800)
+
     @ObservationIgnored private var session: Core.Session?
     @ObservationIgnored private var nextLogID = 0
     @ObservationIgnored private var nextFlightID = 0
+    @ObservationIgnored private var botTask: Task<Void, Never>?
+    /// Grows with every new game, so a bot of an old game cannot move in a new one.
+    @ObservationIgnored private var gameNumber = 0
 
     var active: Player? { players.indices.contains(activePlayer) ? players[activePlayer] : nil }
     var diceTotal: Int { dice.reduce(0, +) }
+    /// A person may act now: it is not a bot's turn.
+    var isHumanTurn: Bool { isPlaying && phase != .gameOver && active?.isBot == false }
 
     // ------------------------------------------------------------ setup ---
 
+    /// A game of people only.
     func start(names: [String], seed: UInt64 = .random(in: .min ... .max)) {
-        let count = min(max(names.count, Self.minPlayers), Self.maxPlayers)
+        start(seats: names.map { Seat(name: $0, bot: nil) }, seed: seed)
+    }
+
+    func start(seats: [Seat], seed: UInt64 = .random(in: .min ... .max)) {
+        stopBots()
+        gameNumber += 1
+        let count = min(max(seats.count, Self.minPlayers), Self.maxPlayers)
         session = Core.Session(Int32(count), seed)
         players = (0..<count).map { index in
-            let name = names.indices.contains(index) ? names[index].trimmingCharacters(in: .whitespaces) : ""
-            return Player(id: index, name: name.isEmpty ? Self.defaultName(index) : name)
+            let seat = seats.indices.contains(index) ? seats[index] : Seat(name: "", bot: nil)
+            let name = seat.name.trimmingCharacters(in: .whitespaces)
+            return Player(id: index, name: name.isEmpty ? Self.defaultName(index) : name, bot: seat.bot)
         }
         log = []
         notice = nil
@@ -102,10 +145,13 @@ final class GameModel {
         if let active {
             append(.turn, String(localized: "\(active.name)'s turn"))
         }
+        scheduleBotMove()
     }
 
     /// Back to the setup screen.
     func leave() {
+        stopBots()
+        gameNumber += 1
         isPlaying = false
         session = nil
     }
@@ -117,14 +163,29 @@ final class GameModel {
     // --------------------------------------------------------- commands ---
 
     func rollDice(_ count: Int) { run { $0.rollDice(Int32(count)) } }
-    func keepRoll() { run { $0.keepRoll() } }
+
+    func keepRoll() {
+        if let active, phase == .rerollDecision {
+            append(.dice, String(localized: "\(active.name) keeps the roll"))
+        }
+        run { $0.keepRoll() }
+    }
+
     /// Radio Tower: throws the same number of dice again.
     func reroll() {
         let count = max(dice.count, 1)
-        run { $0.reroll() }
+        rerollOnly()
         if phase == .roll {
             rollDice(count)
         }
+    }
+
+    /// Radio Tower: back to the roll, where a bot picks the dice again.
+    private func rerollOnly() {
+        if let active, phase == .rerollDecision {
+            append(.dice, String(localized: "\(active.name) rolls again"))
+        }
+        run { $0.reroll() }
     }
 
     func buy(_ card: Card) { run { $0.buy(Int32(card.id)) } }
@@ -141,7 +202,8 @@ final class GameModel {
         run { $0.swap(Int32(choice.opponent), Int32(choice.give.id), Int32(choice.take.id)) }
     }
 
-    func canBuy(_ card: Card) -> Bool { buyable.contains(card) }
+    /// A person may build the card now.
+    func canBuy(_ card: Card) -> Bool { isHumanTurn && buyable.contains(card) }
 
     /// Copies of the card the table shows: the one in flight is not there yet.
     func shownCount(_ card: Card, of player: Player) -> Int {
@@ -168,6 +230,66 @@ final class GameModel {
         let events = (0..<count).map { session.event($0) }
         refresh()
         events.forEach(handle)
+        scheduleBotMove()
+    }
+
+    // ------------------------------------------------------------- bots ---
+
+    /// Lets the active player's bot make one move after a pause; each move
+    /// schedules the next one until a person's turn or the end of the game.
+    private func scheduleBotMove() {
+        botTask?.cancel()
+        botTask = nil
+        isBotThinking = false
+        guard isPlaying, phase != .gameOver, let level = active?.bot, let session else { return }
+
+        let game = gameNumber
+        let request = BotRequest(snapshot: session.snapshot(), level: level, seed: .random(in: .min ... .max))
+        let delay = botDelay
+        botTask = Task { [weak self] in
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+            guard let self, !Task.isCancelled, self.gameNumber == game else { return }
+            self.isBotThinking = true
+            // A Hard bot plays many games in its head: off the main thread.
+            let move = await Task.detached(priority: .userInitiated) { request.move() }.value
+            guard !Task.isCancelled, self.gameNumber == game else { return }
+            self.isBotThinking = false
+            self.play(move)
+        }
+    }
+
+    private func stopBots() {
+        botTask?.cancel()
+        botTask = nil
+        isBotThinking = false
+    }
+
+    /// Waits until the bots have moved and a person may act, or the game is over.
+    func waitForBots() async {
+        while let task = botTask {
+            await task.value
+            if botTask == task { break }
+        }
+    }
+
+    private func play(_ move: BotRequest.Move) {
+        switch move.kind {
+        case .RollDice: rollDice(move.dice)
+        case .KeepRoll: keepRoll()
+        case .Reroll: rerollOnly()
+        case .Buy:
+            if Card.all.indices.contains(move.card) {
+                buy(Card.all[move.card])
+            } else {
+                pass()
+            }
+        case .Pass: pass()
+        case .SwapCards: run { $0.swap(Int32(move.opponent), Int32(move.give), Int32(move.take)) }
+        case .DeclineSwap: declineSwap()
+        @unknown default: pass()
+        }
     }
 
     // ----------------------------------------------------------- events ---
@@ -297,5 +419,33 @@ final class GameModel {
             }
         }
         return choices
+    }
+}
+
+/// A bot's question, to be answered on another thread: a frozen copy of the
+/// game, which the C++ side never shares with the running one.
+nonisolated private struct BotRequest: @unchecked Sendable {
+    struct Move: @unchecked Sendable {
+        let kind: Core.CommandKind
+        let dice: Int
+        let card: Int
+        let opponent: Int
+        let give: Int
+        let take: Int
+    }
+
+    let snapshot: Core.Snapshot
+    let level: GameModel.BotLevel
+    let seed: UInt64
+
+    nonisolated func move() -> Move {
+        let coreLevel: Core.BotLevel = switch level {
+        case .easy: .Easy
+        case .normal: .Normal
+        case .hard: .Hard
+        }
+        let move = snapshot.botMove(coreLevel, seed)
+        return Move(kind: move.kind, dice: Int(move.dice), card: Int(move.card),
+                    opponent: Int(move.opponent), give: Int(move.give), take: Int(move.take))
     }
 }

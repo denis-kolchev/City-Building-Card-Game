@@ -1,5 +1,6 @@
 #include "../include/CBCGBridge.h"
 
+#include "cbcg/bot.h"
 #include "cbcg/cards.h"
 #include "cbcg/game.h"
 
@@ -29,6 +30,7 @@ static_assert(int(cbcg::Phase::GameOver) == int(Phase::GameOver));
 static_assert(int(cbcg::CardColor::Purple) == int(CardColor::Purple));
 static_assert(int(cbcg::CardType::Landmark) == int(CardType::Landmark));
 static_assert(int(cbcg::RejectReason::InvalidSwap) == int(RejectReason::InvalidSwap));
+static_assert(int(cbcg::BotLevel::Hard) == int(BotLevel::Hard));
 
 bool validCard(int card)
 {
@@ -100,6 +102,21 @@ Event flatten(const cbcg::Event& event)
     }, event);
 }
 
+BotMove flatten(const Command& command)
+{
+    return std::visit(Overloaded{
+        [](const RollDice& c) { return BotMove{ .kind = CommandKind::RollDice, .dice = c.count }; },
+        [](const KeepRoll&) { return BotMove{ .kind = CommandKind::KeepRoll }; },
+        [](const Reroll&) { return BotMove{ .kind = CommandKind::Reroll }; },
+        [](const Buy& c) { return BotMove{ .kind = CommandKind::Buy, .card = fromCard(c.card) }; },
+        [](const Pass&) { return BotMove{ .kind = CommandKind::Pass }; },
+        [](const SwapCards& c) {
+            return BotMove{ .kind = CommandKind::SwapCards, .opponent = c.opponent, .give = fromCard(c.give), .take = fromCard(c.take) };
+        },
+        [](const DeclineSwap&) { return BotMove{ .kind = CommandKind::DeclineSwap }; },
+    }, command);
+}
+
 constexpr const char* kCardKeys[kCardCount] = {
     "RailwayStation", "ShoppingMall", "AmusementPark", "RadioTower",
     "WheatField", "AnimalFarm", "Bakery", "Cafe", "Shop", "Forest",
@@ -156,6 +173,19 @@ bool isSwappable(int card)
 }
 
 // --------------------------------------------------------------- a game ---
+
+struct Snapshot::Impl {
+    GameState state;
+};
+
+BotMove Snapshot::botMove(BotLevel level, std::uint64_t seed) const
+{
+    if (!m_impl) {
+        return BotMove{};
+    }
+    Bot bot(sameEnum<cbcg::BotLevel>(level), seed);
+    return flatten(bot.choose(m_impl->state));
+}
 
 struct Session::Impl {
     Impl(int playerCount, std::uint64_t seed)
@@ -248,6 +278,13 @@ bool Session::canBuy(int card) const { return validCard(card) && m_impl->isLegal
 bool Session::canSwap(int opponent, int give, int take) const
 {
     return validCard(give) && validCard(take) && m_impl->isLegal(SwapCards{ opponent, toCard(give), toCard(take) });
+}
+
+Snapshot Session::snapshot() const
+{
+    Snapshot snapshot;
+    snapshot.m_impl = std::make_shared<const Snapshot::Impl>(Snapshot::Impl{ m_impl->game.state() });
+    return snapshot;
 }
 
 } // namespace cbcg::bridge

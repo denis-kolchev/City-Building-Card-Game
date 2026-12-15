@@ -47,6 +47,36 @@
         }
       }
     },
+    "%@ is making a move…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ делает ход…"
+          }
+        }
+      }
+    },
+    "%@ is thinking…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ думает…"
+          }
+        }
+      }
+    },
+    "%@ keeps the roll" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ оставляет бросок"
+          }
+        }
+      }
+    },
     "%@ may reroll (Radio Tower)" : {
       "localizations" : {
         "ru" : {
@@ -107,6 +137,16 @@
         }
       }
     },
+    "%@ rolls again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ перебрасывает кубики"
+          }
+        }
+      }
+    },
     "%@ takes another turn (Amusement Park)" : {
       "localizations" : {
         "ru" : {
@@ -123,6 +163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ побеждает!"
+          }
+        }
+      }
+    },
+    "%@ · Landmarks: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Достопримечательности: %2$lld из %3$lld"
           }
         }
       }
@@ -155,6 +205,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "осталось %lld"
+          }
+        }
+      }
+    },
+    "Easy Bot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот: лёгкий"
+          }
+        }
+      }
+    },
+    "Hard Bot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот: сложный"
+          }
+        }
+      }
+    },
+    "Human" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Человек"
+          }
+        }
+      }
+    },
+    "Normal Bot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот: обычный"
+          }
+        }
+      }
+    },
+    "Who plays for player %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто играет за игрока %lld"
           }
         }
       }

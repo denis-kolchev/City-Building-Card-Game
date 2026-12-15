@@ -1,5 +1,7 @@
 #include "cbcg/game.h"
 
+#include "income.h"
+
 #include <algorithm>
 #include <random>
 #include <stdexcept>
@@ -71,6 +73,92 @@ bool isValidCard(CardId id)
 }
 
 } // namespace
+
+namespace detail {
+
+template <class E>
+void record(std::vector<Event>* events, E event)
+{
+    if (events) {
+        events->push_back(event);
+    }
+}
+
+void payIncome(GameState& state, std::vector<Event>* events)
+{
+    auto& players = state.players;
+    const int playerCount = int(players.size());
+    const int activeId = state.activePlayer;
+    const int roll = state.diceTotal();
+    PlayerState& active = players[activeId];
+
+    // 1. Red cards of the opponents, counterclockwise from the active player.
+    //    The active player pays before collecting any income (README).
+    for (int step = 1; step < playerCount; ++step) {
+        const int ownerId = (activeId - step + playerCount) % playerCount;
+        PlayerState& owner = players[ownerId];
+        for (const CardInfo& info : kCards) {
+            if (info.color != CardColor::Red || !info.activatesOn(roll) || !owner.has(info.id)) {
+                continue;
+            }
+            const int owed = owner.count(info.id) * redAmount(info.id, owner);
+            const int paid = std::min(owed, active.coins);
+            active.coins -= paid;
+            owner.coins += paid;
+            record(events, CoinsPaid{ activeId, ownerId, paid, info.id });
+        }
+    }
+
+    // 2. Green cards pay the active player.
+    for (const CardInfo& info : kCards) {
+        if (info.color == CardColor::Green && info.activatesOn(roll) && active.has(info.id)) {
+            const int amount = active.count(info.id) * bankAmount(info.id, active);
+            active.coins += amount;
+            record(events, CoinsEarned{ activeId, amount, info.id });
+        }
+    }
+
+    // 3. Blue cards pay everyone, in turn order from the active player.
+    for (int step = 0; step < playerCount; ++step) {
+        const int ownerId = (activeId + step) % playerCount;
+        PlayerState& owner = players[ownerId];
+        for (const CardInfo& info : kCards) {
+            if (info.color == CardColor::Blue && info.activatesOn(roll) && owner.has(info.id)) {
+                const int amount = owner.count(info.id) * bankAmount(info.id, owner);
+                owner.coins += amount;
+                record(events, CoinsEarned{ ownerId, amount, info.id });
+            }
+        }
+    }
+
+    // 4. Purple cards, on the owner's turn only.
+    if (cardInfo(CardId::Stadium).activatesOn(roll) && active.has(CardId::Stadium)) {
+        for (int step = 1; step < playerCount; ++step) {
+            const int payerId = (activeId + step) % playerCount;
+            const int paid = std::min(kStadiumCoins, players[payerId].coins);
+            players[payerId].coins -= paid;
+            active.coins += paid;
+            record(events, CoinsPaid{ payerId, activeId, paid, CardId::Stadium });
+        }
+    }
+
+    if (cardInfo(CardId::TVCenter).activatesOn(roll) && active.has(CardId::TVCenter)) {
+        // The richest opponent pays; on a tie, the first one after the active player.
+        int richestId = -1;
+        for (int step = 1; step < playerCount; ++step) {
+            const int id = (activeId + step) % playerCount;
+            if (richestId < 0 || players[id].coins > players[richestId].coins) {
+                richestId = id;
+            }
+        }
+        const int paid = std::min(kTvCenterCoins, players[richestId].coins);
+        players[richestId].coins -= paid;
+        active.coins += paid;
+        record(events, CoinsPaid{ richestId, activeId, paid, CardId::TVCenter });
+    }
+}
+
+} // namespace detail
 
 std::string_view toString(RejectReason reason)
 {
@@ -288,78 +376,11 @@ void Game::roll(const RollDice& command, std::vector<Event>& events)
 
 void Game::collectIncome(std::vector<Event>& events)
 {
-    auto& players = m_state.players;
-    const int playerCount = int(players.size());
+    detail::payIncome(m_state, &events);
+
     const int activeId = m_state.activePlayer;
-    const int roll = m_state.diceTotal();
-    PlayerState& active = players[activeId];
-
-    // 1. Red cards of the opponents, counterclockwise from the active player.
-    //    The active player pays before collecting any income (README).
-    for (int step = 1; step < playerCount; ++step) {
-        const int ownerId = (activeId - step + playerCount) % playerCount;
-        PlayerState& owner = players[ownerId];
-        for (const CardInfo& info : kCards) {
-            if (info.color != CardColor::Red || !info.activatesOn(roll) || !owner.has(info.id)) {
-                continue;
-            }
-            const int owed = owner.count(info.id) * redAmount(info.id, owner);
-            const int paid = std::min(owed, active.coins);
-            active.coins -= paid;
-            owner.coins += paid;
-            events.push_back(CoinsPaid{ activeId, ownerId, paid, info.id });
-        }
-    }
-
-    // 2. Green cards pay the active player.
-    for (const CardInfo& info : kCards) {
-        if (info.color == CardColor::Green && info.activatesOn(roll) && active.has(info.id)) {
-            const int amount = active.count(info.id) * bankAmount(info.id, active);
-            active.coins += amount;
-            events.push_back(CoinsEarned{ activeId, amount, info.id });
-        }
-    }
-
-    // 3. Blue cards pay everyone, in turn order from the active player.
-    for (int step = 0; step < playerCount; ++step) {
-        const int ownerId = (activeId + step) % playerCount;
-        PlayerState& owner = players[ownerId];
-        for (const CardInfo& info : kCards) {
-            if (info.color == CardColor::Blue && info.activatesOn(roll) && owner.has(info.id)) {
-                const int amount = owner.count(info.id) * bankAmount(info.id, owner);
-                owner.coins += amount;
-                events.push_back(CoinsEarned{ ownerId, amount, info.id });
-            }
-        }
-    }
-
-    // 4. Purple cards, on the owner's turn only.
-    if (cardInfo(CardId::Stadium).activatesOn(roll) && active.has(CardId::Stadium)) {
-        for (int step = 1; step < playerCount; ++step) {
-            const int payerId = (activeId + step) % playerCount;
-            const int paid = std::min(kStadiumCoins, players[payerId].coins);
-            players[payerId].coins -= paid;
-            active.coins += paid;
-            events.push_back(CoinsPaid{ payerId, activeId, paid, CardId::Stadium });
-        }
-    }
-
-    if (cardInfo(CardId::TVCenter).activatesOn(roll) && active.has(CardId::TVCenter)) {
-        // The richest opponent pays; on a tie, the first one after the active player.
-        int richestId = -1;
-        for (int step = 1; step < playerCount; ++step) {
-            const int id = (activeId + step) % playerCount;
-            if (richestId < 0 || players[id].coins > players[richestId].coins) {
-                richestId = id;
-            }
-        }
-        const int paid = std::min(kTvCenterCoins, players[richestId].coins);
-        players[richestId].coins -= paid;
-        active.coins += paid;
-        events.push_back(CoinsPaid{ richestId, activeId, paid, CardId::TVCenter });
-    }
-
-    if (cardInfo(CardId::BusinessCenter).activatesOn(roll) && active.has(CardId::BusinessCenter)) {
+    const PlayerState& active = m_state.active();
+    if (cardInfo(CardId::BusinessCenter).activatesOn(m_state.diceTotal()) && active.has(CardId::BusinessCenter)) {
         if (legalSwapExists()) {
             m_state.phase = Phase::BusinessSwap;
             events.push_back(SwapOffered{ activeId });
