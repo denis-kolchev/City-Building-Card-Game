@@ -275,11 +275,12 @@ struct VictoryView: View {
 
                 HStack {
                     Button("New Game") { model.leave() }
-                    Button("Play Again") {
-                        model.start(seats: model.players.map(\.seat))
+                    // The host starts the next game for everyone at the table.
+                    if model.role != .client {
+                        Button("Play Again") { model.restart() }
+                            .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.defaultAction)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
                 }
                 .controlSize(.large)
             }

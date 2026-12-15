@@ -7,9 +7,15 @@
 // flat struct with a kind and fields, and cards are plain ints (CardId values).
 // Names and descriptions of cards live in the app's String Catalog, under keys
 // built from cardKey().
+//
+// A network game sends the texts of cbcg::protocol (see core/include/cbcg/
+// protocol.h): the host plays commands and sends each one out as a turn, the
+// others replay the turns with the host's dice. These texts cross as
+// std::string.
 
 #include <cstdint>
 #include <memory>
+#include <string>
 
 namespace cbcg::bridge {
 
@@ -99,7 +105,7 @@ enum class CommandKind : std::uint8_t {
     DeclineSwap,
 };
 
-/// One cbcg::Command, flattened, as a bot chose it.
+/// One cbcg::Command, flattened: what a person or a bot does.
 struct BotMove {
     CommandKind kind = CommandKind::Pass;
     int dice = 0;
@@ -126,6 +132,18 @@ int cardRollMax(int card);
 bool isLandmark(int card);
 /// Business Center can swap the card: an establishment, not a purple one.
 bool isSwappable(int card);
+
+// ----------------------------------------------------------- the texts ---
+
+/// cbcg::protocol::kVersion: players of other versions do not play together.
+int protocolVersion();
+
+/// "roll 2", "buy 6", "swap 1 4 12"...
+std::string encodeMove(const BotMove& move);
+/// The command of a text; `ok` tells whether the text was one.
+BotMove decodeMove(const std::string& text, bool& ok);
+/// The command of a turn's text, and the player who sent it.
+BotMove decodeTurnMove(const std::string& turn, int& player, bool& ok);
 
 // --------------------------------------------------------------- a game ---
 
@@ -158,6 +176,7 @@ public:
     int pass();
     int swap(int opponent, int give, int take);
     int declineSwap();
+    int play(const BotMove& move);
 
     /// The events of the last command, 0 <= index < eventCount().
     int eventCount() const;
@@ -184,6 +203,24 @@ public:
 
     /// The state as it is now, for a bot.
     Snapshot snapshot() const;
+    /// A game of its own from here on, to try a command on.
+    Session clone() const;
+
+    // The network game.
+
+    /// The whole state as text, for the players who join.
+    std::string state() const;
+    /// cbcg::protocol::stateHash(): equal on every computer that keeps up.
+    std::uint64_t stateHash() const;
+    /// The turn of the last command for the others; "" when it was rejected.
+    std::string lastTurn() const;
+    /// From now on this game is the host's copy: its state comes from the
+    /// text, and its dice from the turns of replay(). False for a bad text,
+    /// which leaves the game as it was.
+    bool followHost(const std::string& state);
+    /// Replays one turn of the host. The events, or -1 when the turn does not
+    /// fit this game any more: then it needs the host's state again.
+    int replay(const std::string& turn);
 
 private:
     struct Impl;

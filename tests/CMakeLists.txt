@@ -28,3 +28,7 @@ add_custom_command(TARGET cbcg_qt_tests POST_BUILD
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 catch_discover_tests(cbcg_qt_tests TEST_PREFIX "qt: ")
+
+# A Qt player without a window, for network games with the Mac app (apple/).
+add_executable(cbcg_net_peer net_peer.cpp)
+target_link_libraries(cbcg_net_peer PRIVATE cbcg_net)

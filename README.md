@@ -59,7 +59,8 @@ the [Machi Koro Wikipedia page](https://en.wikipedia.org/wiki/Machi_Koro).
   is joined by its address and port, which the host's table shows;
 * The host starts the game once every seat is taken;
 * A player who loses the connection keeps the seat: a bot plays for them until
-  they come back.
+  they come back;
+* The Mac app and the Qt app on Windows and Linux play at the same table.
 
 The table listens on TCP port 47820 and answers the search on UDP port 47821.
 When the table opens, the game checks the firewall and tells the host what to

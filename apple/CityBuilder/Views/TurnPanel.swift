@@ -15,6 +15,10 @@ struct TurnPanel: View {
                         Label(bot.name, systemImage: "cpu")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if active.isRemote {
+                        Label("Network Player", systemImage: "network")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
@@ -54,6 +58,13 @@ struct TurnPanel: View {
                 Text(model.isBotThinking
                      ? AppLanguage.localized( "\(active.name) is thinking…")
                      : AppLanguage.localized( "\(active.name) is making a move…"))
+                    .foregroundStyle(.secondary)
+            }
+        } else if let active = model.active, !active.isLocal, model.phase != .gameOver {
+            // A person at another computer: their moves come over the network.
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(AppLanguage.localized("Waiting for \(active.name)…"))
                     .foregroundStyle(.secondary)
             }
         } else {

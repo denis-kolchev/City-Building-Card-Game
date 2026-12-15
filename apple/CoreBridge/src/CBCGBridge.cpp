@@ -3,6 +3,7 @@
 #include "cbcg/bot.h"
 #include "cbcg/cards.h"
 #include "cbcg/game.h"
+#include "cbcg/protocol.h"
 
 #include <algorithm>
 #include <type_traits>
@@ -117,6 +118,20 @@ BotMove flatten(const Command& command)
     }, command);
 }
 
+Command unflatten(const BotMove& move)
+{
+    switch (move.kind) {
+    case CommandKind::RollDice: return RollDice{ move.dice };
+    case CommandKind::KeepRoll: return KeepRoll{};
+    case CommandKind::Reroll: return Reroll{};
+    case CommandKind::Buy: return Buy{ toCard(move.card) };
+    case CommandKind::Pass: return Pass{};
+    case CommandKind::SwapCards: return SwapCards{ move.opponent, toCard(move.give), toCard(move.take) };
+    case CommandKind::DeclineSwap: return DeclineSwap{};
+    }
+    return Pass{};
+}
+
 constexpr const char* kCardKeys[kCardCount] = {
     "RailwayStation", "ShoppingMall", "AmusementPark", "RadioTower",
     "WheatField", "AnimalFarm", "Bakery", "Cafe", "Shop", "Forest",
@@ -172,6 +187,33 @@ bool isSwappable(int card)
     return validCard(card) && !cbcg::isLandmark(toCard(card)) && !cbcg::isMajor(toCard(card));
 }
 
+// ----------------------------------------------------------- the texts ---
+
+int protocolVersion()
+{
+    return protocol::kVersion;
+}
+
+std::string encodeMove(const BotMove& move)
+{
+    return protocol::encode(unflatten(move));
+}
+
+BotMove decodeMove(const std::string& text, bool& ok)
+{
+    const auto command = protocol::decodeCommand(text);
+    ok = command.has_value();
+    return command ? flatten(*command) : BotMove{};
+}
+
+BotMove decodeTurnMove(const std::string& turn, int& player, bool& ok)
+{
+    const auto decoded = protocol::decodeTurn(turn);
+    ok = decoded.has_value();
+    player = decoded ? decoded->player : -1;
+    return decoded ? flatten(decoded->command) : BotMove{};
+}
+
 // --------------------------------------------------------------- a game ---
 
 struct Snapshot::Impl {
@@ -195,11 +237,20 @@ struct Session::Impl {
 
     int run(const Command& command)
     {
+        const int player = game.state().activePlayer;
+        const std::vector<cbcg::Event> applied = game.apply(command);
+        show(applied);
+        const bool rejected = applied.size() == 1 && std::holds_alternative<CommandRejected>(applied.front());
+        lastTurn = rejected ? std::string() : protocol::encode(protocol::makeTurn(player, command, applied, game.state()));
+        return int(events.size());
+    }
+
+    void show(const std::vector<cbcg::Event>& applied)
+    {
         events.clear();
-        for (const cbcg::Event& event : game.apply(command)) {
+        for (const cbcg::Event& event : applied) {
             events.push_back(flatten(event));
         }
-        return int(events.size());
     }
 
     bool isLegal(const Command& command) const
@@ -216,6 +267,9 @@ struct Session::Impl {
 
     Game game;
     std::vector<Event> events;
+    std::string lastTurn;
+    /// The host's dice, once the game follows a host.
+    protocol::DiceQueue hostDice;
 };
 
 Session::Session(int playerCount, std::uint64_t seed)
@@ -229,6 +283,7 @@ int Session::reroll() { return m_impl->run(Reroll{}); }
 int Session::buy(int card) { return m_impl->run(Buy{ toCard(card) }); }
 int Session::pass() { return m_impl->run(Pass{}); }
 int Session::declineSwap() { return m_impl->run(DeclineSwap{}); }
+int Session::play(const BotMove& move) { return m_impl->run(unflatten(move)); }
 
 int Session::swap(int opponent, int give, int take)
 {
@@ -285,6 +340,60 @@ Snapshot Session::snapshot() const
     Snapshot snapshot;
     snapshot.m_impl = std::make_shared<const Snapshot::Impl>(Snapshot::Impl{ m_impl->game.state() });
     return snapshot;
+}
+
+} // namespace cbcg::bridge
+
+namespace cbcg::bridge {
+
+Session Session::clone() const
+{
+    Session copy = *this;
+    copy.m_impl = std::make_shared<Impl>(*m_impl);
+    return copy;
+}
+
+std::string Session::state() const
+{
+    return protocol::encode(m_impl->game.state());
+}
+
+std::uint64_t Session::stateHash() const
+{
+    return protocol::stateHash(m_impl->game.state());
+}
+
+std::string Session::lastTurn() const
+{
+    return m_impl->lastTurn;
+}
+
+bool Session::followHost(const std::string& text)
+{
+    auto state = protocol::decodeState(text);
+    if (!state) {
+        return false;
+    }
+    m_impl->hostDice.clear();
+    m_impl->game = Game(std::move(*state), m_impl->hostDice.source());
+    m_impl->events.clear();
+    m_impl->lastTurn.clear();
+    return true;
+}
+
+int Session::replay(const std::string& text)
+{
+    const auto turn = protocol::decodeTurn(text);
+    if (!turn) {
+        return -1;
+    }
+    const auto applied = protocol::replay(m_impl->game, m_impl->hostDice, *turn);
+    if (!applied) {
+        return -1;
+    }
+    m_impl->show(*applied);
+    m_impl->lastTurn = text;
+    return int(m_impl->events.size());
 }
 
 } // namespace cbcg::bridge

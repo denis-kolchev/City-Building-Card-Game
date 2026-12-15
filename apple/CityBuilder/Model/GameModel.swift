@@ -1,10 +1,18 @@
 import CBCGBridge
+import CxxStdlib
 import Foundation
 import Observation
 
 /// One game on one Mac: sends the players' commands to the core and keeps the
 /// state the views show, updated after the events of each command. Computer
 /// players move by themselves, a step at a time, so people can follow them.
+///
+/// A game over the network has a host and clients (see `role`). The host
+/// keeps the game: the commands of people at other computers come in through
+/// `playRemote`, and every command it accepts goes out through `onTurn`. A
+/// client only replays the host's turns (`playTurn`); the commands of its own
+/// player go out through `onCommand`. The bots play at the host. The same model
+/// as GameSession of the Qt app, so the two play together.
 @Observable
 final class GameModel {
     /// A computer player's level; the bots live in the core (cbcg::Bot).
@@ -25,6 +33,18 @@ final class GameModel {
         var name: String
         /// nil for a person.
         var bot: BotLevel?
+        /// A person at another computer.
+        var remote = false
+    }
+
+    /// Where the game is kept.
+    enum Role: Equatable {
+        /// Here, with everyone at this Mac.
+        case offline
+        /// Here; people at other computers send their commands.
+        case host
+        /// At the host; this Mac replays the host's turns.
+        case client
     }
 
     enum Phase: Equatable {
@@ -37,9 +57,11 @@ final class GameModel {
 
     struct Player: Identifiable, Equatable {
         let id: Int
-        let name: String
+        var name: String
         /// nil for a person.
-        let bot: BotLevel?
+        var bot: BotLevel?
+        /// A person at another computer.
+        var remote = false
         var coins = 0
         /// Copies of each card, by card id.
         var cards: [Int] = Array(repeating: 0, count: Card.all.count)
@@ -48,11 +70,15 @@ final class GameModel {
         func has(_ card: Card) -> Bool { count(card) > 0 }
         var landmarksBuilt: Int { Card.landmarks.filter(has).count }
         var isBot: Bool { bot != nil }
-        var seat: Seat { Seat(name: name, bot: bot) }
+        /// A person at another computer.
+        var isRemote: Bool { remote && bot == nil }
+        /// A person at this Mac.
+        var isLocal: Bool { bot == nil && !remote }
+        var seat: Seat { Seat(name: name, bot: bot, remote: remote) }
     }
 
     struct LogEntry: Identifiable, Equatable {
-        enum Style { case turn, dice, income, payment, build, swap, win, warning }
+        enum Style { case turn, dice, income, payment, build, swap, win, warning, network }
 
         let id: Int
         let style: Style
@@ -87,6 +113,7 @@ final class GameModel {
     static let maxPlayers = min(4, Int(Core.maxPlayers()))
 
     private(set) var isPlaying = false
+    private(set) var role: Role = .offline
     private(set) var players: [Player] = []
     private(set) var supply: [Int] = []
     private(set) var activePlayer = 0
@@ -114,6 +141,17 @@ final class GameModel {
     /// The pause before each bot move, so people can see what happens.
     @ObservationIgnored var botDelay: Duration = .milliseconds(800)
 
+    /// Host: a command was accepted; every client must replay this turn.
+    @ObservationIgnored var onTurn: ((String) -> Void)?
+    /// Host: a new game started, also after Play Again; the clients need it.
+    @ObservationIgnored var onGameStarted: (() -> Void)?
+    /// Client: this Mac's player chose a command for the host.
+    @ObservationIgnored var onCommand: ((String) -> Void)?
+    /// Client: a turn of the host did not fit this game; ask for the state.
+    @ObservationIgnored var onDesync: (() -> Void)?
+    /// The game was left: the network goes too.
+    @ObservationIgnored var onLeave: (() -> Void)?
+
     @ObservationIgnored private var session: Core.Session?
     @ObservationIgnored private var nextLogID = 0
     @ObservationIgnored private var nextFlightID = 0
@@ -123,8 +161,13 @@ final class GameModel {
 
     var active: Player? { players.indices.contains(activePlayer) ? players[activePlayer] : nil }
     var diceTotal: Int { dice.reduce(0, +) }
-    /// A person may act now: it is not a bot's turn.
-    var isHumanTurn: Bool { isPlaying && phase != .gameOver && active?.isBot == false }
+    /// A person at this Mac may act now: not a bot, not a person elsewhere.
+    var isHumanTurn: Bool { isPlaying && phase != .gameOver && active?.isLocal == true }
+    var isNetworkGame: Bool { role != .offline }
+    /// The whole state as the protocol writes it, for the clients.
+    var stateText: String? { session.map { String($0.state()) } }
+    /// Equal at every computer that keeps up with the host.
+    var stateHash: UInt64? { session?.stateHash() }
 
     // ------------------------------------------------------------ setup ---
 
@@ -134,14 +177,48 @@ final class GameModel {
     }
 
     func start(seats: [Seat], seed: UInt64 = .random(in: .min ... .max)) {
+        let count = min(max(seats.count, Self.minPlayers), Self.maxPlayers)
+        begin(.offline, Core.Session(Int32(count), seed), seats: seats.map { Seat(name: $0.name, bot: $0.bot) })
+    }
+
+    /// The host's game: as start(), and every accepted command goes out through onTurn.
+    func host(seats: [Seat], seed: UInt64 = .random(in: .min ... .max)) {
+        let count = min(max(seats.count, Self.minPlayers), Self.maxPlayers)
+        begin(.host, Core.Session(Int32(count), seed), seats: seats)
+        onGameStarted?()
+    }
+
+    /// A game the host keeps, from the host's state; this Mac's player is the
+    /// one seat that is neither remote nor a bot. False for a bad state.
+    @discardableResult
+    func join(state: String, seats: [Seat]) -> Bool {
+        var session = Core.Session(Int32(max(seats.count, Self.minPlayers)), 0)
+        guard session.followHost(std.string(state)), Int(session.playerCount()) == seats.count else { return false }
+        begin(.client, session, seats: seats)
+        return true
+    }
+
+    /// A new game with the same seats; a client waits for the host instead.
+    func restart() {
+        let seats = players.map(\.seat)
+        switch role {
+        case .offline: start(seats: seats)
+        case .host: host(seats: seats)
+        case .client: break
+        }
+    }
+
+    private func begin(_ role: Role, _ session: Core.Session, seats: [Seat]) {
         stopBots()
         gameNumber += 1
-        let count = min(max(seats.count, Self.minPlayers), Self.maxPlayers)
-        session = Core.Session(Int32(count), seed)
+        self.role = role
+        self.session = session
+        let count = Int(session.playerCount())
         players = (0..<count).map { index in
             let seat = seats.indices.contains(index) ? seats[index] : Seat(name: "", bot: nil)
             let name = seat.name.trimmingCharacters(in: .whitespaces)
-            return Player(id: index, name: name.isEmpty ? Self.defaultName(index) : name, bot: seat.bot)
+            return Player(id: index, name: name.isEmpty ? Self.defaultName(index) : name, bot: seat.bot,
+                          remote: seat.remote && seat.bot == nil)
         }
         log = []
         notice = nil
@@ -163,6 +240,10 @@ final class GameModel {
         gameNumber += 1
         isPlaying = false
         session = nil
+        role = .offline
+        let leaving = onLeave
+        onLeave = nil
+        leaving?()
     }
 
     static func defaultName(_ index: Int) -> String {
@@ -171,44 +252,31 @@ final class GameModel {
 
     // --------------------------------------------------------- commands ---
 
-    func rollDice(_ count: Int) { run { $0.rollDice(Int32(count)) } }
-
-    func keepRoll() {
-        if let active, phase == .rerollDecision {
-            append(.dice, AppLanguage.localized( "\(active.name) keeps the roll"))
-        }
-        run { $0.keepRoll() }
-    }
+    func rollDice(_ count: Int) { run(.roll(count)) }
+    func keepRoll() { run(.keep) }
 
     /// Radio Tower: throws the same number of dice again.
     func reroll() {
         let count = max(dice.count, 1)
-        rerollOnly()
+        guard phase == .rerollDecision else { return }
+        if role == .client {
+            // The host plays both; this game changes only when its turns come back.
+            run(.reroll)
+            run(.roll(count))
+            return
+        }
+        run(.reroll)
         if phase == .roll {
             rollDice(count)
         }
     }
 
-    /// Radio Tower: back to the roll, where a bot picks the dice again.
-    private func rerollOnly() {
-        if let active, phase == .rerollDecision {
-            append(.dice, AppLanguage.localized( "\(active.name) rolls again"))
-        }
-        run { $0.reroll() }
-    }
-
-    func buy(_ card: Card) { run { $0.buy(Int32(card.id)) } }
-    func declineSwap() { run { $0.declineSwap() } }
-
-    func pass() {
-        if let active, phase == .build {
-            append(.build, AppLanguage.localized( "\(active.name) builds nothing"))
-        }
-        run { $0.pass() }
-    }
+    func buy(_ card: Card) { run(.buy(card.id)) }
+    func declineSwap() { run(.declineSwap) }
+    func pass() { run(.pass) }
 
     func swap(_ choice: SwapChoice) {
-        run { $0.swap(Int32(choice.opponent), Int32(choice.give.id), Int32(choice.take.id)) }
+        run(.swap(opponent: choice.opponent, give: choice.give.id, take: choice.take.id))
     }
 
     /// A person may build the card now.
@@ -241,14 +309,137 @@ final class GameModel {
         landings[player]?[card.id] ?? 0
     }
 
-    private func run(_ command: (inout Core.Session) -> Int32) {
+    /// What a person at this Mac asked for: played here, or sent to the host.
+    private func run(_ move: Core.BotMove) {
+        guard session != nil, isHumanTurn else { return }
+        if role == .client {
+            onCommand?(String(Core.encodeMove(move)))
+            return
+        }
+        play(move)
+    }
+
+    /// Applies the command here; the host also sends it out.
+    private func play(_ move: Core.BotMove) {
         guard var session else { return }
         notice = nil
-        let count = command(&session)
+        describe(move)
+        let count = session.play(move)
         let events = (0..<count).map { session.event($0) }
+        if role == .host, case let turn = String(session.lastTurn()), !turn.isEmpty {
+            // Before anything reacts to the change, so the turns go out in order.
+            onTurn?(turn)
+        }
+        show(events)
+    }
+
+    /// Shows what the events changed.
+    private func show(_ events: [Core.Event]) {
         refresh()
         events.forEach(handle)
         scheduleBotMove()
+    }
+
+    /// The log line some commands bring, before they are played.
+    private func describe(_ move: Core.BotMove) {
+        guard let active else { return }
+        switch move.kind {
+        case .KeepRoll where phase == .rerollDecision:
+            append(.dice, AppLanguage.localized( "\(active.name) keeps the roll"))
+        case .Reroll where phase == .rerollDecision:
+            append(.dice, AppLanguage.localized( "\(active.name) rolls again"))
+        case .Pass where phase == .build:
+            append(.build, AppLanguage.localized( "\(active.name) builds nothing"))
+        default:
+            break
+        }
+    }
+
+    // ---------------------------------------------------------- network ---
+
+    /// Host: a command of the person at another computer in the seat. Returns
+    /// why it is refused; a refused command changes nothing here.
+    func playRemote(player: Int, command: String) -> Core.RejectReason? {
+        guard role == .host, let session else { return .WrongPhase }
+        guard phase != .gameOver else { return .GameOver }
+        guard player == activePlayer, players.indices.contains(player), players[player].isRemote else { return .WrongPhase }
+        var ok = false
+        let move = Core.decodeMove(std.string(command), &ok)
+        guard ok else { return .WrongPhase }
+        // Tried on a copy first: a refused command must not reach this table's log.
+        var trial = session.clone()
+        let count = trial.play(move)
+        if count == 1, case let event = trial.event(0), event.kind == .Rejected {
+            return event.reason
+        }
+        play(move)
+        return nil
+    }
+
+    /// Client: a turn of the host. False when it does not fit this game:
+    /// onDesync asks for the host's state.
+    @discardableResult
+    func playTurn(_ turn: String) -> Bool {
+        guard role == .client, var session else { return false }
+        notice = nil
+        var ok = false
+        var player: Int32 = -1
+        let move = Core.decodeTurnMove(std.string(turn), &player, &ok)
+        if ok {
+            describe(move)
+        }
+        let count = session.replay(std.string(turn))
+        guard count >= 0 else {
+            onDesync?()
+            return false
+        }
+        show((0..<count).map { session.event($0) })
+        return true
+    }
+
+    /// Client: the host's state, after a lost connection or a lost track.
+    func resync(state: String, seats: [Seat]) {
+        guard role == .client, var session, Int(session.playerCount()) == seats.count else {
+            join(state: state, seats: seats)
+            return
+        }
+        guard session.followHost(std.string(state)) else { return }
+        for (index, seat) in seats.enumerated() where players.indices.contains(index) {
+            setSeat(index, seat)
+        }
+        flights = []
+        notice = nil
+        refresh()
+        scheduleBotMove()
+    }
+
+    /// Client: the host refused a command of this Mac's player.
+    func showRejection(_ reason: Core.RejectReason) {
+        guard isPlaying else { return }
+        let text = Self.text(for: reason)
+        notice = text
+        append(.warning, text)
+    }
+
+    /// Who plays for the seat from now on: a bot for a person who lost the
+    /// connection, and the person again on return.
+    func setSeat(_ player: Int, _ seat: Seat) {
+        guard players.indices.contains(player) else { return }
+        let name = seat.name.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty {
+            players[player].name = name
+        }
+        players[player].bot = seat.bot
+        players[player].remote = seat.remote && seat.bot == nil
+        if isPlaying {
+            scheduleBotMove()
+        }
+    }
+
+    /// A line about the connection in the log.
+    func note(_ text: String) {
+        guard isPlaying else { return }
+        append(.network, text)
     }
 
     // ------------------------------------------------------------- bots ---
@@ -259,7 +450,8 @@ final class GameModel {
         botTask?.cancel()
         botTask = nil
         isBotThinking = false
-        guard isPlaying, phase != .gameOver, let level = active?.bot, let session else { return }
+        // A client's bots play at the host.
+        guard isPlaying, role != .client, phase != .gameOver, let level = active?.bot, let session else { return }
 
         let game = gameNumber
         let request = BotRequest(snapshot: session.snapshot(), level: level, seed: .random(in: .min ... .max))
@@ -274,7 +466,7 @@ final class GameModel {
             let move = await Task.detached(priority: .userInitiated) { request.move() }.value
             guard !Task.isCancelled, self.gameNumber == game else { return }
             self.isBotThinking = false
-            self.play(move)
+            self.playBot(move.core)
         }
     }
 
@@ -292,22 +484,10 @@ final class GameModel {
         }
     }
 
-    private func play(_ move: BotRequest.Move) {
-        switch move.kind {
-        case .RollDice: rollDice(move.dice)
-        case .KeepRoll: keepRoll()
-        case .Reroll: rerollOnly()
-        case .Buy:
-            if Card.all.indices.contains(move.card) {
-                buy(Card.all[move.card])
-            } else {
-                pass()
-            }
-        case .Pass: pass()
-        case .SwapCards: run { $0.swap(Int32(move.opponent), Int32(move.give), Int32(move.take)) }
-        case .DeclineSwap: declineSwap()
-        @unknown default: pass()
-        }
+    /// A bot's move; Reroll only goes back to the roll, where the bot picks the dice again.
+    private func playBot(_ move: Core.BotMove) {
+        guard active?.isBot == true else { return }
+        play(move)
     }
 
     // ----------------------------------------------------------- events ---
@@ -464,6 +644,17 @@ nonisolated private struct BotRequest: @unchecked Sendable {
         let opponent: Int
         let give: Int
         let take: Int
+
+        var core: Core.BotMove {
+            var move = Core.BotMove()
+            move.kind = kind
+            move.dice = Int32(dice)
+            move.card = Int32(card)
+            move.opponent = Int32(opponent)
+            move.give = Int32(give)
+            move.take = Int32(take)
+            return move
+        }
     }
 
     let snapshot: Core.Snapshot
@@ -479,5 +670,30 @@ nonisolated private struct BotRequest: @unchecked Sendable {
         let move = snapshot.botMove(coreLevel, seed)
         return Move(kind: move.kind, dice: Int(move.dice), card: Int(move.card),
                     opponent: Int(move.opponent), give: Int(move.give), take: Int(move.take))
+    }
+}
+
+/// The commands, as the bridge takes them.
+extension Core.BotMove {
+    private static func make(_ kind: Core.CommandKind, _ fill: (inout Core.BotMove) -> Void = { _ in }) -> Core.BotMove {
+        var move = Core.BotMove()
+        move.kind = kind
+        fill(&move)
+        return move
+    }
+
+    static func roll(_ count: Int) -> Core.BotMove { make(.RollDice) { $0.dice = Int32(count) } }
+    static var keep: Core.BotMove { make(.KeepRoll) }
+    static var reroll: Core.BotMove { make(.Reroll) }
+    static func buy(_ card: Int) -> Core.BotMove { make(.Buy) { $0.card = Int32(card) } }
+    static var pass: Core.BotMove { make(.Pass) }
+    static var declineSwap: Core.BotMove { make(.DeclineSwap) }
+
+    static func swap(opponent: Int, give: Int, take: Int) -> Core.BotMove {
+        make(.SwapCards) {
+            $0.opponent = Int32(opponent)
+            $0.give = Int32(give)
+            $0.take = Int32(take)
+        }
     }
 }

@@ -70,6 +70,9 @@ struct PlayerBoardView: View {
         if player.isBot {
             return isActive ? "cpu.fill" : "cpu"
         }
+        if player.isRemote {
+            return "network"
+        }
         return isActive ? "person.crop.circle.fill" : "person.crop.circle"
     }
 
