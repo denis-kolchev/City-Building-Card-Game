@@ -131,7 +131,6 @@
   "Could not open the table on port %1: %2": "无法在端口 %1 上开桌：%2",
   "Others join at %1, port %2.": "其他人通过 %1 加入，端口 %2。",
   " or ": " 或 ",
-  "Ask the host for the address of their computer.": "请向主机询问其电脑的地址。",
   "Your name": "你的名字",
   "Name": "名字",
   "Host address": "主机地址",
@@ -158,5 +157,16 @@
   "The game has already started.": "游戏已经开始了。",
   "The host refused to seat you.": "主机拒绝了你入座。",
   "Reconnected to the host.": "已重新连接到主机。",
-  "The host closed the table.": "主机已关闭这张桌子。"
+  "The host closed the table.": "主机已关闭这张桌子。",
+  "Pick a game in your network, or ask the host for the address of their computer.": "选择你所在网络中的游戏，或向主机询问其电脑的地址。",
+  "Looking for games in your network…": "正在查找你所在网络中的游戏…",
+  "Another version of the game": "游戏版本不同",
+  "No free seat": "没有空位",
+  "Open seats: %1 of %2": "空位：%1 / %2",
+  "If Windows asks whether City Builder may use the network, allow it on private networks; otherwise the others cannot join.": "如果 Windows 询问是否允许 City Builder 使用网络，请在专用网络上允许，否则其他人无法加入。",
+  "Windows Firewall blocks City Builder, so the others cannot join. Open Windows Security → Firewall & network protection → Allow an app through firewall, and allow City Builder on the network you are on.": "Windows 防火墙阻止了 City Builder，其他人无法加入。请打开“Windows 安全中心”→“防火墙和网络保护”→“允许应用通过防火墙”，并在你当前所在的网络上允许 City Builder。",
+  "The firewalld firewall may keep the others out. To let them in, run:": "firewalld 防火墙可能会挡住其他玩家。要让他们加入，请运行：",
+  "The ufw firewall is on and may keep the others out. To let them in, run:": "ufw 防火墙已开启，可能会挡住其他玩家。要让他们加入，请运行：",
+  "If macOS asks whether City Builder may accept incoming connections, choose Allow.": "如果 macOS 询问是否允许 City Builder 接受传入连接，请选择“允许”。",
+  "The macOS firewall blocks City Builder, so the others cannot join. Allow it in System Settings → Network → Firewall → Options.": "macOS 防火墙阻止了 City Builder，其他人无法加入。请在“系统设置”→“网络”→“防火墙”→“选项”中允许它。"
 }

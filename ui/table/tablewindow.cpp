@@ -2,6 +2,7 @@
 #include "../languagemanager.h"
 
 #include "../../carddataconfigreader.h"
+#include "../../net/landiscovery.h"
 #include "cardflight.h"
 #include "lobbywidget.h"
 #include "tabledialogs.h"
@@ -664,6 +665,15 @@ void TableWindow::start(const QVector<GameSession::Seat>& seats)
         closeNetwork();
         return;
     }
+    // The others find the table without typing its address. A host on this
+    // computer that already answers on the port shares it.
+    auto *beacon = new LanBeacon(m_host, m_host);
+    const auto own = std::find_if(seats.begin(), seats.end(), [](const auto& seat) { return !seat.remote && !seat.bot; });
+    if (own != seats.end() && !own->name.trimmed().isEmpty()) {
+        beacon->setName(own->name.trimmed());
+    }
+    beacon->listen();
+
     m_lobby->showHost(m_host);
     m_stack->setCurrentWidget(m_lobby);
 }

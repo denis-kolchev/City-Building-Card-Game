@@ -131,7 +131,6 @@
   "Could not open the table on port %1: %2": "No se pudo abrir la mesa en el puerto %1: %2",
   "Others join at %1, port %2.": "Los demás se unen en %1, puerto %2.",
   " or ": " o ",
-  "Ask the host for the address of their computer.": "Pide al anfitrión la dirección de su ordenador.",
   "Your name": "Tu nombre",
   "Name": "Nombre",
   "Host address": "Dirección del anfitrión",
@@ -158,5 +157,16 @@
   "The game has already started.": "La partida ya ha empezado.",
   "The host refused to seat you.": "El anfitrión no te ha dado un sitio.",
   "Reconnected to the host.": "Conexión con el anfitrión restablecida.",
-  "The host closed the table.": "El anfitrión ha cerrado la mesa."
+  "The host closed the table.": "El anfitrión ha cerrado la mesa.",
+  "Pick a game in your network, or ask the host for the address of their computer.": "Elige una partida de tu red o pide al anfitrión la dirección de su ordenador.",
+  "Looking for games in your network…": "Buscando partidas en tu red…",
+  "Another version of the game": "Otra versión del juego",
+  "No free seat": "No hay asientos libres",
+  "Open seats: %1 of %2": "Asientos libres: %1 de %2",
+  "If Windows asks whether City Builder may use the network, allow it on private networks; otherwise the others cannot join.": "Si Windows pregunta si City Builder puede usar la red, permítelo en las redes privadas; si no, los demás no podrán unirse.",
+  "Windows Firewall blocks City Builder, so the others cannot join. Open Windows Security → Firewall & network protection → Allow an app through firewall, and allow City Builder on the network you are on.": "El Firewall de Windows bloquea City Builder, así que los demás no pueden unirse. Abre Seguridad de Windows → Firewall y protección de red → Permitir una aplicación a través del firewall, y permite City Builder en la red en la que estás.",
+  "The firewalld firewall may keep the others out. To let them in, run:": "El firewall firewalld puede impedir que entren los demás. Para dejarlos entrar, ejecuta:",
+  "The ufw firewall is on and may keep the others out. To let them in, run:": "El firewall ufw está activado y puede impedir que entren los demás. Para dejarlos entrar, ejecuta:",
+  "If macOS asks whether City Builder may accept incoming connections, choose Allow.": "Si macOS pregunta si City Builder puede aceptar conexiones entrantes, elige Permitir.",
+  "The macOS firewall blocks City Builder, so the others cannot join. Allow it in System Settings → Network → Firewall → Options.": "El firewall de macOS bloquea City Builder, así que los demás no pueden unirse. Permítelo en Ajustes del Sistema → Red → Firewall → Opciones."
 }

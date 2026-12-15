@@ -10,7 +10,7 @@ Machi Koro.
 - [Features](#features)
 - [Gameplay Description](#gameplay-description)
   - [Start Menu (Offline)](#start-menu-offline-mode---choose-number-of-players)
-  - [Start Menu (Online)](#start-menu-online-mode---create-server-or-connect-client)
+  - [Network Game](#network-game-in-a-local-network)
   - [Income State](#income-state)
   - [Build State](#build-state)
   - [New Player's Card Stack](#new-players-card-stack)
@@ -41,7 +41,7 @@ the [Machi Koro Wikipedia page](https://en.wikipedia.org/wiki/Machi_Koro).
 ## Features
 
 - Interactive UI made with Qt 6.8 framework and C++17.
-- Multiplayer support [in development]
+- Network game in a local network; the games are found without typing an address
 - Computer players of three levels in the Mac app (see [apple/README.md](apple/README.md))
 
 ## Gameplay Description
@@ -51,14 +51,20 @@ the [Machi Koro Wikipedia page](https://en.wikipedia.org/wiki/Machi_Koro).
 * Select offline mode if you want to play from one device, controlling the moves of all players;
 * To start - click on Start Offline Game.
 
-### Start Menu (Online mode) - Create Server or Connect Client
-![Start Menu Online](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/start_menu_online.jpg)
+### Network Game in a Local Network
+* The host makes one or more seats a "Network Player" and starts the game: the
+  table opens and waits for the others;
+* The others choose "Join a Network Game…": the games in the local network show
+  up by themselves, so a click on "Join" is enough. A game in another network
+  is joined by its address and port, which the host's table shows;
+* The host starts the game once every seat is taken;
+* A player who loses the connection keeps the seat: a bot plays for them until
+  they come back.
 
-* Select offline mode if you want to play from diffrent devices in a local network;
-* First player should create a server and choose players number;
-* Click on "Create Server" button to run server in a local network;
-* Click on "Connect to Server" button to connect to local server;
-* A pop-up window will confirm the success or failure of the connection attempt.
+The table listens on TCP port 47820 and answers the search on UDP port 47821.
+When the table opens, the game checks the firewall and tells the host what to
+allow: Windows asks once whether the game may use the network (allow it on
+private networks); on Linux, ufw and firewalld need the two ports opened.
 
 ### Income State
 ![Income State](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/income_state.jpg)

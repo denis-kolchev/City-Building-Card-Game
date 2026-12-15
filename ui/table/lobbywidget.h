@@ -2,7 +2,8 @@
 #define LOBBYWIDGET_H
 
 // The network game before it starts: the host's open table with the seats
-// filling up, or the form to join a table and the seats it shows.
+// filling up, or the tables found in the local network and the form to join
+// one, and the seats it shows.
 
 #include "../../net/networkclient.h"
 #include "../../net/networkhost.h"
@@ -10,6 +11,8 @@
 #include <QPointer>
 #include <QWidget>
 
+class FirewallCheck;
+class LanFinder;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -36,9 +39,16 @@ signals:
     /// Back to the setup screen.
     void back();
 
+protected:
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
 private:
     void refreshHost();
     void refreshJoin();
+    void refreshFound();
+    /// Looks for tables while the join form waits for a choice.
+    void updateFinder();
     void join();
     void fillSeats(QVBoxLayout *list, const QVector<netmsg::LobbySeat>& seats, int you);
 
@@ -48,10 +58,15 @@ private:
 
     // The host's page.
     QLabel *m_address;
+    QLabel *m_firewall;
+    FirewallCheck *m_firewallCheck = nullptr;
     QVBoxLayout *m_hostSeats;
     QPushButton *m_start;
 
     // The join page.
+    LanFinder *m_finder;
+    QWidget *m_foundPanel;
+    QVBoxLayout *m_found;
     QLineEdit *m_name;
     QLineEdit *m_hostAddress;
     QSpinBox *m_port;

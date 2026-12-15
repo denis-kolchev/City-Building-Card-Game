@@ -1,4 +1,3 @@
-#include "gameapplicationbuilder.h"
 #include "ui/languagemanager.h"
 #include "ui/cardview.h"
 #include "ui/democardstackwidget.h"
@@ -15,15 +14,13 @@ namespace {
 enum class LaunchTarget {
     CardViewDemo,
     BoardPrototype,
-    /// The table with bots, laid out as the Mac app.
+    /// The table with bots and the network game, laid out as the Mac app.
     FullGame,
-    /// The first Qt interface: tabs per player and the network game.
-    ClassicGame,
 };
 
 /**
  * Which executable "project" runs when you start the app without --launch.
- * Override at runtime: --launch demo | board | game | classic
+ * Override at runtime: --launch demo | board | game
  */
 static constexpr LaunchTarget kLaunchTarget = LaunchTarget::FullGame;
 
@@ -36,26 +33,16 @@ LaunchTarget launchTargetFromString(const QString &s)
         return LaunchTarget::BoardPrototype;
     if (lower == QLatin1String("game") || lower == QLatin1String("full"))
         return LaunchTarget::FullGame;
-    if (lower == QLatin1String("classic") || lower == QLatin1String("network"))
-        return LaunchTarget::ClassicGame;
     return kLaunchTarget;
 }
 
-/** Consumes known demo flags from argv; returns target (CLI overrides constexpr default). */
-LaunchTarget parseLaunchTarget(int argc, char **argv, int &outOfflinePlayers, bool &outUseStartMenu)
+/** Reads --launch from argv; returns target (CLI overrides constexpr default). */
+LaunchTarget parseLaunchTarget(int argc, char **argv)
 {
     LaunchTarget target = kLaunchTarget;
-    outOfflinePlayers = 4;
-    outUseStartMenu = false;
-
     for (int i = 1; i < argc; ++i) {
-        const QString arg = QString::fromLocal8Bit(argv[i]);
-        if (arg == QLatin1String("--launch") && i + 1 < argc) {
+        if (QString::fromLocal8Bit(argv[i]) == QLatin1String("--launch") && i + 1 < argc) {
             target = launchTargetFromString(QString::fromLocal8Bit(argv[++i]));
-        } else if (arg == QLatin1String("--start-menu")) {
-            outUseStartMenu = true;
-        } else if (arg == QLatin1String("--players") && i + 1 < argc) {
-            outOfflinePlayers = QString::fromLocal8Bit(argv[++i]).toInt();
         }
     }
     return target;
@@ -138,23 +125,6 @@ int runTable(QApplication &app)
     return app.exec();
 }
 
-int runClassicGame(QApplication &app, int offlinePlayers, bool useStartMenu)
-{
-    GameApplicationBuilder builder;
-    builder.withConfigReader()
-        .withGameLogic()
-        .withMainWindow()
-        .withNetworkManager()
-        .withOfflinePlayerCount(offlinePlayers);
-
-    if (useStartMenu)
-        builder.withStartMenu();
-
-    auto gameApplication = builder.build();
-    gameApplication->run();
-    return app.exec();
-}
-
 } // namespace
 
 int main(int argc, char *argv[])
@@ -164,17 +134,13 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("CityBuildingCardGame"));
     LanguageManager::setLanguage(LanguageManager::currentLanguage());
 
-    int offlinePlayers = 4;
-    bool useStartMenu = false;
-    const LaunchTarget target = parseLaunchTarget(argc, argv, offlinePlayers, useStartMenu);
+    const LaunchTarget target = parseLaunchTarget(argc, argv);
 
     switch (target) {
     case LaunchTarget::CardViewDemo:
         return runCardViewDemo(app);
     case LaunchTarget::BoardPrototype:
         return runBoardPrototype(app, argc, argv);
-    case LaunchTarget::ClassicGame:
-        return runClassicGame(app, offlinePlayers, useStartMenu);
     case LaunchTarget::FullGame:
     default:
         return runTable(app);

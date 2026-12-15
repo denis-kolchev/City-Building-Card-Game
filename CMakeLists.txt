@@ -11,35 +11,31 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(CBCG_BUILD_TESTS "Build the game rules tests" ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Multimedia Network)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Multimedia Network)
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    find_package(Qt6 REQUIRED COMPONENTS StateMachine)
-else()
-    find_package(Qt5 REQUIRED COMPONENTS StateMachine) # Ensure Qt5 compatibility
-endif()
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Network)
 
 # The rules: plain C++20, no Qt (core/).
 add_subdirectory(core)
 
-# Qt adapter over the rules: GameLogic turns UI actions into commands and
-# events into signals; the reader adds texts and pictures from the INI.
+# Qt adapter over the rules: GameSession plays a game for the table, locally
+# or over the network; the reader adds texts and pictures from the INI.
 add_library(cbcg_logic STATIC
     logic/cards/card.h logic/cards/card.cpp
-    logic/gamelogic.h logic/gamelogic.cpp
     logic/gamesession.h logic/gamesession.cpp
     carddataconfigreader.h carddataconfigreader.cpp
 )
 target_include_directories(cbcg_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(cbcg_logic PUBLIC cbcg::core Qt${QT_VERSION_MAJOR}::Core)
 
-# The network game: a host and its clients keep one GameSession in step.
+# The network game: a host and its clients keep one GameSession in step, and
+# the clients find the hosts in the local network.
 add_library(cbcg_net STATIC
     net/netmessages.h net/netmessages.cpp
     net/netconnection.h net/netconnection.cpp
     net/networkhost.h net/networkhost.cpp
     net/networkclient.h net/networkclient.cpp
+    net/landiscovery.h net/landiscovery.cpp
+    net/firewall.h net/firewall.cpp
 )
 target_link_libraries(cbcg_net PUBLIC cbcg_logic Qt${QT_VERSION_MAJOR}::Network)
 
@@ -52,8 +48,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
 
-        ui/cardscrollwidget.h ui/cardscrollwidget.cpp
-        ui/cardstackwidget.h ui/cardstackwidget.cpp
         ui/carditem.h ui/carditem.cpp
         ui/cardview.h ui/cardview.cpp
         ui/carddragoverlay.h ui/carddragoverlay.cpp
@@ -61,35 +55,13 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         ui/basecardwidget.h ui/basecardwidget.cpp
         ui/democardwidget.h ui/democardwidget.cpp
         ui/democardstackwidget.h ui/democardstackwidget.cpp
-        ui/cardwidget.h ui/cardwidget.cpp
-        ui/mainwindow.h ui/mainwindow.cpp
-        ui/playerpage.h ui/playerpage.cpp
-        ui/startmenu.h ui/startmenu.cpp
-
-        gameapplication.h gameapplication.cpp
-        gameapplicationbuilder.h gameapplicationbuilder.cpp
 
         cardImages.qrc
         gameSounds.qrc
 
         README.md
-        ui/flowlayout.h ui/flowlayout.cpp
-
-
-        network/networkmanager.h network/networkmanager.cpp
-        network/server.h network/server.cpp
-        network/client.h network/client.cpp
-        network/jsonmessagefactory.h network/jsonmessagefactory.cpp
-        network/jsons/abstractjsonstrategy.h
-        network/jsons/jsongameinit.h network/jsons/jsongameinit.cpp
-        network/jsons/jsongameover.h network/jsons/jsongameover.cpp
-        network/jsons/jsondicerollresult.h network/jsons/jsondicerollresult.cpp
-        network/jsons/jsonfinishincomestate.h network/jsons/jsonfinishincomestate.cpp
         README.ru.md
-
-
-        ui/gameconfig.h ui/gameconfig.cpp
-        ui/gamemainwindow.h ui/gamemainwindow.cpp
+        ui/flowlayout.h ui/flowlayout.cpp
 
         # The table, as the Mac app (apple/) lays it out.
         ui/table/cardface.h ui/table/cardface.cpp
@@ -132,8 +104,6 @@ endif()
 
 target_link_libraries(CityBuildingCardGame PRIVATE cbcg_logic cbcg_net)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
-target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::StateMachine)
-target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia)
 
 # To install CardsDataConfig.ini together with app (optional for deployment)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/CardsDataConfig.ini DESTINATION ${CMAKE_INSTALL_BINDIR})

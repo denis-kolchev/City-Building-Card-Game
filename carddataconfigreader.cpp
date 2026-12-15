@@ -31,13 +31,6 @@ bool CardDataConfigReader::isConfigDataReady()
     return m_isConfigDataReady;
 }
 
-void CardDataConfigReader::notifyConfigReady()
-{
-    if (m_isConfigDataReady) {
-        emit configDataReadyToRead();
-    }
-}
-
 CardCatalog CardDataConfigReader::readCatalog() const
 {
     // [Card_07] holds the texts of CardId 7, the Cafe.

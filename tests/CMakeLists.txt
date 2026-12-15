@@ -10,12 +10,11 @@ FetchContent_MakeAvailable(Catch2)
 
 add_executable(cbcg_qt_tests
     main.cpp
-    testgame.h testgame.cpp
     test_catalog.cpp
-    test_adapter.cpp
     sessiontesting.h
     test_session_roles.cpp
     test_network.cpp
+    test_discovery.cpp
 )
 target_link_libraries(cbcg_qt_tests PRIVATE cbcg_logic cbcg_net Catch2::Catch2)
 

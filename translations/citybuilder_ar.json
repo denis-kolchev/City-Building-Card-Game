@@ -131,7 +131,6 @@
   "Could not open the table on port %1: %2": "تعذّر فتح الطاولة على المنفذ %1: %2",
   "Others join at %1, port %2.": "ينضم الآخرون عبر العنوان %1، المنفذ %2.",
   " or ": " أو ",
-  "Ask the host for the address of their computer.": "اطلب من المضيف عنوان حاسوبه.",
   "Your name": "اسمك",
   "Name": "الاسم",
   "Host address": "عنوان المضيف",
@@ -158,5 +157,16 @@
   "The game has already started.": "لقد بدأت اللعبة بالفعل.",
   "The host refused to seat you.": "رفض المضيف إجلاسك.",
   "Reconnected to the host.": "أُعيد الاتصال بالمضيف.",
-  "The host closed the table.": "أغلق المضيف الطاولة."
+  "The host closed the table.": "أغلق المضيف الطاولة.",
+  "Pick a game in your network, or ask the host for the address of their computer.": "اختر لعبة في شبكتك، أو اطلب من المضيف عنوان حاسوبه.",
+  "Looking for games in your network…": "جارٍ البحث عن ألعاب في شبكتك…",
+  "Another version of the game": "إصدار آخر من اللعبة",
+  "No free seat": "لا توجد مقاعد شاغرة",
+  "Open seats: %1 of %2": "المقاعد الشاغرة: %1 من %2",
+  "If Windows asks whether City Builder may use the network, allow it on private networks; otherwise the others cannot join.": "إذا سألك Windows هل يُسمح لـ City Builder باستخدام الشبكة، فاسمح له على الشبكات الخاصة؛ وإلا فلن يتمكن الآخرون من الانضمام.",
+  "Windows Firewall blocks City Builder, so the others cannot join. Open Windows Security → Firewall & network protection → Allow an app through firewall, and allow City Builder on the network you are on.": "جدار حماية Windows يحظر City Builder، لذا لن يتمكن الآخرون من الانضمام. افتح أمان Windows ← جدار الحماية وحماية الشبكة ← السماح لتطبيق عبر جدار الحماية، واسمح لـ City Builder على الشبكة التي تتصل بها.",
+  "The firewalld firewall may keep the others out. To let them in, run:": "قد يمنع جدار الحماية firewalld الآخرين من الدخول. للسماح لهم، نفّذ:",
+  "The ufw firewall is on and may keep the others out. To let them in, run:": "جدار الحماية ufw مفعّل وقد يمنع الآخرين من الدخول. للسماح لهم، نفّذ:",
+  "If macOS asks whether City Builder may accept incoming connections, choose Allow.": "إذا سألك macOS هل يُسمح لـ City Builder بقبول الاتصالات الواردة، فاختر «السماح».",
+  "The macOS firewall blocks City Builder, so the others cannot join. Allow it in System Settings → Network → Firewall → Options.": "جدار حماية macOS يحظر City Builder، لذا لن يتمكن الآخرون من الانضمام. اسمح له من إعدادات النظام ← الشبكة ← جدار الحماية ← الخيارات."
 }

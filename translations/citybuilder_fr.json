@@ -131,7 +131,6 @@
   "Could not open the table on port %1: %2": "Impossible d’ouvrir la table sur le port %1 : %2",
   "Others join at %1, port %2.": "Les autres rejoignent à l’adresse %1, port %2.",
   " or ": " ou ",
-  "Ask the host for the address of their computer.": "Demandez à l’hôte l’adresse de son ordinateur.",
   "Your name": "Votre nom",
   "Name": "Nom",
   "Host address": "Adresse de l’hôte",
@@ -158,5 +157,16 @@
   "The game has already started.": "La partie a déjà commencé.",
   "The host refused to seat you.": "L’hôte ne vous a pas donné de place.",
   "Reconnected to the host.": "Reconnecté à l’hôte.",
-  "The host closed the table.": "L’hôte a fermé la table."
+  "The host closed the table.": "L’hôte a fermé la table.",
+  "Pick a game in your network, or ask the host for the address of their computer.": "Choisissez une partie de votre réseau ou demandez à l’hôte l’adresse de son ordinateur.",
+  "Looking for games in your network…": "Recherche de parties sur votre réseau…",
+  "Another version of the game": "Une autre version du jeu",
+  "No free seat": "Aucune place libre",
+  "Open seats: %1 of %2": "Places libres : %1 sur %2",
+  "If Windows asks whether City Builder may use the network, allow it on private networks; otherwise the others cannot join.": "Si Windows demande si City Builder peut utiliser le réseau, autorisez-le sur les réseaux privés ; sinon, les autres ne pourront pas rejoindre la partie.",
+  "Windows Firewall blocks City Builder, so the others cannot join. Open Windows Security → Firewall & network protection → Allow an app through firewall, and allow City Builder on the network you are on.": "Le pare-feu Windows bloque City Builder : les autres ne peuvent pas rejoindre la partie. Ouvrez Sécurité Windows → Pare-feu et protection du réseau → Autoriser une application via le pare-feu, puis autorisez City Builder sur le réseau où vous êtes.",
+  "The firewalld firewall may keep the others out. To let them in, run:": "Le pare-feu firewalld peut empêcher les autres d’entrer. Pour les laisser entrer, exécutez :",
+  "The ufw firewall is on and may keep the others out. To let them in, run:": "Le pare-feu ufw est activé et peut empêcher les autres d’entrer. Pour les laisser entrer, exécutez :",
+  "If macOS asks whether City Builder may accept incoming connections, choose Allow.": "Si macOS demande si City Builder peut accepter les connexions entrantes, choisissez Autoriser.",
+  "The macOS firewall blocks City Builder, so the others cannot join. Allow it in System Settings → Network → Firewall → Options.": "Le pare-feu de macOS bloque City Builder : les autres ne peuvent pas rejoindre la partie. Autorisez-le dans Réglages Système → Réseau → Pare-feu → Options."
 }
