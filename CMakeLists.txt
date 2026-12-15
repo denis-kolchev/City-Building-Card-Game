@@ -6,13 +6,10 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    set(CMAKE_CXX_STANDARD 17)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-else()
-    set(CMAKE_CXX_STANDARD 11)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(CBCG_BUILD_TESTS "Build the game rules tests" ON)
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Multimedia)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Multimedia)
@@ -23,6 +20,43 @@ else()
     find_package(Qt5 REQUIRED COMPONENTS StateMachine) # Ensure Qt5 compatibility
 endif()
 
+# Game rules: depends only on QtCore, so tests can link it without the UI.
+add_library(cbcg_logic STATIC
+    logic/cards/cafe.h logic/cards/cafe.cpp
+    logic/cards/card.h logic/cards/card.cpp
+    logic/cards/wheatfield.h logic/cards/wheatfield.cpp
+    logic/cards/bakery.h logic/cards/bakery.cpp
+    logic/cards/shoppingmall.h logic/cards/shoppingmall.cpp
+    logic/cards/railwaystation.h logic/cards/railwaystation.cpp
+    logic/cards/amusementpark.h logic/cards/amusementpark.cpp
+    logic/cards/radiotower.h logic/cards/radiotower.cpp
+    logic/cards/animalfarm.h logic/cards/animalfarm.cpp
+    logic/cards/shop.h logic/cards/shop.cpp
+    logic/cards/forest.h logic/cards/forest.cpp
+    logic/cards/stadium.h logic/cards/stadium.cpp
+    logic/cards/businesscenter.h logic/cards/businesscenter.cpp
+    logic/cards/tvcenter.h logic/cards/tvcenter.cpp
+    logic/cards/cheesefactory.h logic/cards/cheesefactory.cpp
+    logic/cards/furniturefactory.h logic/cards/furniturefactory.cpp
+    logic/cards/mine.h logic/cards/mine.cpp
+    logic/cards/restaurant.h logic/cards/restaurant.cpp
+    logic/cards/appleorchard.h logic/cards/appleorchard.cpp
+    logic/cards/fruitmarket.h logic/cards/fruitmarket.cpp
+    logic/carddatahandler.h logic/carddatahandler.cpp
+    logic/diceroller.h logic/diceroller.cpp
+    logic/cardinventory.h logic/cardinventory.cpp
+    logic/gamelogic.h logic/gamelogic.cpp
+    logic/player.h logic/player.cpp
+    carddataconfigreader.h carddataconfigreader.cpp
+    cardfactory.h cardfactory.cpp
+    logic/bank.h logic/bank.cpp
+    logic/icardcontainer.h
+    logic/bankcardshandler.h logic/bankcardshandler.cpp
+    logic/initialplayercardshandler.h logic/initialplayercardshandler.cpp
+)
+target_include_directories(cbcg_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(cbcg_logic PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+
 set(PROJECT_SOURCES
         main.cpp
 )
@@ -31,33 +65,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(CityBuildingCardGame
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-
-        logic/cards/cafe.h logic/cards/cafe.cpp
-        logic/cards/card.h logic/cards/card.cpp
-        logic/cards/wheatfield.h logic/cards/wheatfield.cpp
-        logic/cards/bakery.h logic/cards/bakery.cpp
-        logic/cards/shoppingmall.h logic/cards/shoppingmall.cpp
-        logic/cards/railwaystation.h logic/cards/railwaystation.cpp
-        logic/cards/amusementpark.h logic/cards/amusementpark.cpp
-        logic/cards/radiotower.h logic/cards/radiotower.cpp
-        logic/cards/animalfarm.h logic/cards/animalfarm.cpp
-        logic/cards/shop.h logic/cards/shop.cpp
-        logic/cards/forest.h logic/cards/forest.cpp
-        logic/cards/stadium.h logic/cards/stadium.cpp
-        logic/cards/businesscenter.h logic/cards/businesscenter.cpp
-        logic/cards/tvcenter.h logic/cards/tvcenter.cpp
-        logic/cards/cheesefactory.h logic/cards/cheesefactory.cpp
-        logic/cards/furniturefactory.h logic/cards/furniturefactory.cpp
-        logic/cards/mine.h logic/cards/mine.cpp
-        logic/cards/restaurant.h logic/cards/restaurant.cpp
-        logic/cards/appleorchard.h logic/cards/appleorchard.cpp
-        logic/cards/fruitmarket.h logic/cards/fruitmarket.cpp
-
-        logic/carddatahandler.h logic/carddatahandler.cpp
-        logic/diceroller.h logic/diceroller.cpp
-        logic/cardinventory.h logic/cardinventory.cpp
-        logic/gamelogic.h logic/gamelogic.cpp
-        logic/player.h logic/player.cpp
 
         ui/cardscrollwidget.h ui/cardscrollwidget.cpp
         ui/cardstackwidget.h ui/cardstackwidget.cpp
@@ -73,8 +80,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         ui/playerpage.h ui/playerpage.cpp
         ui/startmenu.h ui/startmenu.cpp
 
-        carddataconfigreader.h carddataconfigreader.cpp
-        cardfactory.h cardfactory.cpp
         gameapplication.h gameapplication.cpp
         gameapplicationbuilder.h gameapplicationbuilder.cpp
 
@@ -82,13 +87,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         gameSounds.qrc
 
         README.md
-        logic/bank.h logic/bank.cpp
-        logic/icardcontainer.h
-        logic/icardcontainer.h
-        logic/carddatahandler.h
-        logic/bankcardshandler.h logic/bankcardshandler.cpp
-        logic/initialplayercardshandler.h logic/initialplayercardshandler.cpp
-        logic/carddatahandler.h
         ui/flowlayout.h ui/flowlayout.cpp
 
 
@@ -135,6 +133,7 @@ else()
     endif()
 endif()
 
+target_link_libraries(CityBuildingCardGame PRIVATE cbcg_logic)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::StateMachine)
 target_link_libraries(CityBuildingCardGame PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia)
@@ -165,4 +164,9 @@ install(TARGETS CityBuildingCardGame
 
 if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(CityBuildingCardGame)
+endif()
+
+if(CBCG_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()

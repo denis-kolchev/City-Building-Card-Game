@@ -26,7 +26,6 @@ void Shop::activate(QVector<std::shared_ptr<Player>>& players,
                     int dice2)
 {
     if (hasActivationValue(dice1 + dice2) && &owner == &activePlayer) {
-        activePlayer.addCoins(3);
-        qDebug() << "--- " << m_title << " - " << owner.name() << " gain income: " << 3;
+        activePlayer.addCoins(3 + (owner.hasCard(CardId::ShoppingMall) ? 1 : 0));
     }
 }

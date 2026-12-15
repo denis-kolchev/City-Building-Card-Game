@@ -26,7 +26,6 @@ void Bakery::activate(QVector<std::shared_ptr<Player>>& players,
                       int dice2)
 {
     if (hasActivationValue(dice1 + dice2) && &owner == &activePlayer) {
-        activePlayer.addCoins(1);
-        qDebug() << "--- " << m_title << " - " << owner.name() << " gain income: " << 1;
+        activePlayer.addCoins(1 + (owner.hasCard(CardId::ShoppingMall) ? 1 : 0));
     }
 }

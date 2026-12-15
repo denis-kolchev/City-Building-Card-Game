@@ -52,6 +52,57 @@ void CardDataConfigReader::handleRequestCardData(CardId begin,
     handler->handleCardData(cards);
 }
 
+namespace {
+
+CardType cardTypeFromString(const QString& typeStr)
+{
+    // "Agricultiral" is the spelling the INI used before; keep reading it.
+    if (typeStr == "Agricultural" || typeStr == "Agricultiral") {
+        return CardType::Agricultural;
+    } else if (typeStr == "Business") {
+        return CardType::Business;
+    } else if (typeStr == "Dining") {
+        return CardType::Dining;
+    } else if (typeStr == "Farm") {
+        return CardType::Farm;
+    } else if (typeStr == "Fruit") {
+        return CardType::Fruit;
+    } else if (typeStr == "Landmark") {
+        return CardType::Landmark;
+    } else if (typeStr == "Mining") {
+        return CardType::Mining;
+    } else if (typeStr == "Production") {
+        return CardType::Production;
+    } else if (typeStr == "Ship") {
+        return CardType::Ship;
+    } else if (typeStr == "Shop") {
+        return CardType::Shop;
+    }
+
+    qWarning() << "Unknown card type in the INI:" << typeStr;
+    return CardType::Agricultural;
+}
+
+} // namespace
+
+std::shared_ptr<Card> CardDataConfigReader::createCard(int cardNumber, const QMap<QString, QString>& data)
+{
+    const QString title = data.value("title", "Unknown");
+    const QString description = data.value("description", "No description");
+    const QString imagePath = data.value("image", "");
+
+    QSet<int> activationValues;
+    for (const QString& value : data.value("activationValue", "").split(' ', Qt::SkipEmptyParts)) {
+        activationValues.insert(value.toUShort());
+    }
+
+    const CardType type = cardTypeFromString(data.value("type", "Agricultural"));
+    const int pack = data.value("pack", "0").toUShort();
+    const int price = data.value("price", "0").toUShort();
+
+    return m_factory.createCard(title, description, imagePath, activationValues, type, pack, price, CardId(cardNumber));
+}
+
 QVector<std::shared_ptr<Card>> CardDataConfigReader::readFromRange(CardId begin, CardId end)
 {
     QVector<std::shared_ptr<Card>> cards;
@@ -69,7 +120,6 @@ QVector<std::shared_ptr<Card>> CardDataConfigReader::readFromRange(CardId begin,
     }
 
     QTextStream in(&file);
-    //in.setCodec("UTF-8");
 
     QRegularExpression sectionRegex(R"(\[Card_(\d+)\])"); // Matches [Card_XX]
     QRegularExpression keyValueRegex(R"((\w+)\s*=\s*(.*))"); // Matches key=value
@@ -77,60 +127,24 @@ QVector<std::shared_ptr<Card>> CardDataConfigReader::readFromRange(CardId begin,
     QString currentSection;
     QMap<QString, QString> currentCardData;
 
-    int i = int(begin);
+    auto finishSection = [&]() {
+        if (currentSection.isEmpty()) {
+            return;
+        }
+        // The section number is the card id: [Card_07] is CardId::Cafe.
+        const int cardNumber = currentSection.toInt();
+        if (cardNumber >= int(begin) && cardNumber <= int(end)) {
+            cards.append(createCard(cardNumber, currentCardData));
+        }
+    };
+
     while (!in.atEnd()) {
         QString line = in.readLine().trimmed();
         if (line.isEmpty() || line.startsWith(';') || line.startsWith('#')) continue;
 
         QRegularExpressionMatch sectionMatch = sectionRegex.match(line);
         if (sectionMatch.hasMatch()) {
-            if (!currentSection.isEmpty()) {
-                // Convert collected data into a Card object
-                int cardNumber = currentSection.toUShort();
-                if (cardNumber >= int(begin) && cardNumber <= int(end)) {
-                    QString title = currentCardData.value("title", "Unknown");
-                    QString description = currentCardData.value("description", "No description");
-                    QString imagePath = currentCardData.value("image", "");
-                    QSet<int> activationValues;
-
-                    for (const QString& value : currentCardData.value("activationValue", "").split(' ', Qt::SkipEmptyParts)) {
-                        activationValues.insert(value.toUShort());
-                    }
-
-                    QString typeStr = currentCardData.value("type", "Agricultural");
-                    CardType type;
-                    if (typeStr == "Agricultiral") {
-                        type = CardType::Agricultural;
-                    } else if (typeStr == "Business") {
-                        type = CardType::Business;
-                    } else if (typeStr == "Dining") {
-                        type = CardType::Dining;
-                    } else if (typeStr == "Farm") {
-                        type = CardType::Farm;
-                    } else if (typeStr == "Fruit") {
-                        type = CardType::Fruit;
-                    } else if (typeStr == "Landmark") {
-                        type = CardType::Landmark;
-                    } else if (typeStr == "Mining") {
-                        type = CardType::Mining;
-                    } else if (typeStr == "Production") {
-                        type = CardType::Production;
-                    } else if (typeStr == "Ship") {
-                        type = CardType::Ship;
-                    } else if (typeStr == "Shop") {
-                        type = CardType::Shop;
-                    }
-
-                    int pack = currentCardData.value("pack", "0").toUShort();
-                    int price = currentCardData.value("price", "0").toUShort();
-
-                    std::shared_ptr<Card> card = m_factory.createCard(title, description, imagePath, activationValues, type, pack, price, CardId(i));
-                    cards.append(card);
-                    i++; // Increment i after processing each card
-                }
-            }
-
-            // Start a new section
+            finishSection();
             currentSection = sectionMatch.captured(1);
             currentCardData.clear();
             continue;
@@ -138,57 +152,10 @@ QVector<std::shared_ptr<Card>> CardDataConfigReader::readFromRange(CardId begin,
 
         QRegularExpressionMatch keyValueMatch = keyValueRegex.match(line);
         if (keyValueMatch.hasMatch() && !currentSection.isEmpty()) {
-            QString key = keyValueMatch.captured(1);
-            QString value = keyValueMatch.captured(2);
-            currentCardData[key] = value;
+            currentCardData[keyValueMatch.captured(1)] = keyValueMatch.captured(2);
         }
     }
-
-    // Process the last card in the file
-    if (!currentSection.isEmpty()) {
-        int cardNumber = currentSection.toUShort();
-        if (cardNumber >= int(begin) && cardNumber <= int(end)) {
-            QString title = currentCardData.value("title", "Unknown");
-            QString description = currentCardData.value("description", "No description");
-            QString imagePath = currentCardData.value("image", "");
-            QSet<int> activationValues;
-
-            for (const QString& value : currentCardData.value("activationValue", "").split(' ', Qt::SkipEmptyParts)) {
-                activationValues.insert(value.toUShort());
-            }
-
-            QString typeStr = currentCardData.value("type", "Agricultural");
-            CardType type;
-            if (typeStr == "Agricultural") {
-                type = CardType::Agricultural;
-            } else if (typeStr == "Business") {
-                type = CardType::Business;
-            } else if (typeStr == "Dining") {
-                type = CardType::Dining;
-            } else if (typeStr == "Farm") {
-                type = CardType::Farm;
-            } else if (typeStr == "Fruit") {
-                type = CardType::Fruit;
-            } else if (typeStr == "Landmark") {
-                type = CardType::Landmark;
-            } else if (typeStr == "Mining") {
-                type = CardType::Mining;
-            } else if (typeStr == "Production") {
-                type = CardType::Production;
-            } else if (typeStr == "Ship") {
-                type = CardType::Ship;
-            } else if (typeStr == "Shop") {
-                type = CardType::Shop;
-            }
-
-            int pack = currentCardData.value("pack", "0").toUShort();
-            int price = currentCardData.value("price", "0").toUShort();
-
-            std::shared_ptr<Card> card = m_factory.createCard(title, description, imagePath, activationValues, type, pack, price, CardId(i));
-            cards.append(card);
-            i++; // Increment i after processing the last card
-        }
-    }
+    finishSection();
 
     file.close();
     return cards;

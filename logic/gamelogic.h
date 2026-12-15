@@ -41,6 +41,17 @@ public:
 
     ~GameLogic();
 
+    int currentPlayerId() const;
+
+    std::shared_ptr<Bank> bank() const;
+
+    std::shared_ptr<Player> player(int playerId) const;
+
+    int playerCount() const;
+
+    /// Replaces the random die, so tests and replays get known rolls.
+    void setDieSource(DiceRoller::DieSource source);
+
 signals:
     void gameWon(int playerId);
 
@@ -105,6 +116,7 @@ private:
     QVector<std::shared_ptr<Player>> m_players;
     DiceRoller m_diceRoller;
     QVector<CardId> m_cardToWinIds;
+    QVector<int> m_lastRoll; // the roll that paid income this turn
     int m_currentPlayerId;
 };
 

@@ -6,7 +6,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QMetaMethod>
-#include <QTimer>
 
 GameLogic::GameLogic(QObject *parent)
     : m_bank(std::make_shared<Bank>())
@@ -24,6 +23,34 @@ GameLogic::GameLogic(QObject *parent)
 
 GameLogic::~GameLogic()
 {
+}
+
+int GameLogic::currentPlayerId() const
+{
+    return m_currentPlayerId;
+}
+
+std::shared_ptr<Bank> GameLogic::bank() const
+{
+    return m_bank;
+}
+
+std::shared_ptr<Player> GameLogic::player(int playerId) const
+{
+    if (playerId < 0 || playerId >= m_players.size()) {
+        return nullptr;
+    }
+    return m_players[playerId];
+}
+
+int GameLogic::playerCount() const
+{
+    return m_players.size();
+}
+
+void GameLogic::setDieSource(DiceRoller::DieSource source)
+{
+    m_diceRoller.setDieSource(std::move(source));
 }
 
 void GameLogic::handleCardClickedForPurchase(CardId cardId)
@@ -48,15 +75,7 @@ void GameLogic::handleCardClickedForPurchase(CardId cardId)
         return;
     }
 
-    // if player has AmusementPark, they can purchase cards twice (game rules)
-    if (currentPlayer->hasCard(CardId::AmusementPark) && currentPlayer->canPurchaseTwice()) {
-        currentPlayer->setCanPurchaseTwice(false);
-        purchaseCard(cardData);
-        return;
-    }
-
     purchaseCard(cardData);
-    emit finishPurchaseState(m_currentPlayerId);
     resetPlayerTurnState();
 }
 
@@ -101,14 +120,6 @@ void GameLogic::handleRollDiceButtonClicked(int diceRollCount)
 
 void GameLogic::handleSkipButtonClicked()
 {
-    auto currentPlayer = m_players[m_currentPlayerId];
-    // if player has AmusementPark, they can purchase cards twice (game rules)
-    if (currentPlayer->hasCard(CardId::AmusementPark) && currentPlayer->canPurchaseTwice()) {
-        currentPlayer->setCanPurchaseTwice(false);
-        return;
-    }
-
-    emit finishPurchaseState(m_currentPlayerId);
     resetPlayerTurnState();
 }
 
@@ -124,11 +135,30 @@ void GameLogic::receiveDiceRerollResponse(QVector<int> rollResults, bool confirm
 
 void GameLogic::activatePlayersCards(QVector<int> rollResults)
 {
-    for (const auto& player : std::as_const(m_players)) {
-        if (player != nullptr) {
-            player->activateCards(m_players, m_players[m_currentPlayerId], rollResults[0], rollResults[1]);
-        }
+    m_lastRoll = rollResults;
+    const int dice1 = rollResults[0];
+    const int dice2 = rollResults[1];
+    auto& activePlayer = *m_players[m_currentPlayerId];
+    const int playerCount = m_players.size();
+
+    // 1. Red cards of the opponents, counterclockwise from the active player,
+    //    so the active player pays debts before collecting income (README).
+    for (int step = 1; step < playerCount; ++step) {
+        const int playerId = (m_currentPlayerId - step + playerCount) % playerCount;
+        m_players[playerId]->activateCards(CardColor::Red, m_players, activePlayer, dice1, dice2);
     }
+
+    // 2. Green cards pay only the active player.
+    activePlayer.activateCards(CardColor::Green, m_players, activePlayer, dice1, dice2);
+
+    // 3. Blue cards pay every player, in turn order from the active player.
+    for (int step = 0; step < playerCount; ++step) {
+        const int playerId = (m_currentPlayerId + step) % playerCount;
+        m_players[playerId]->activateCards(CardColor::Blue, m_players, activePlayer, dice1, dice2);
+    }
+
+    // 4. Purple cards work only on the owner's turn.
+    activePlayer.activateCards(CardColor::Purple, m_players, activePlayer, dice1, dice2);
 
     emit finishIncomeState(m_currentPlayerId);
 }
@@ -157,7 +187,15 @@ void GameLogic::purchaseCard(std::shared_ptr<Card> card)
 void GameLogic::resetPlayerTurnState()
 {
     emit finishPurchaseState(m_currentPlayerId);
-    m_currentPlayerId = (m_currentPlayerId + 1) % m_players.size();
+
+    // With the Amusement Park a double gives the same player another turn (README).
+    const bool rolledDouble = m_lastRoll.size() == 2 && m_lastRoll[1] != 0 && m_lastRoll[0] == m_lastRoll[1];
+    const bool takesAnotherTurn = rolledDouble && m_players[m_currentPlayerId]->hasCard(CardId::AmusementPark);
+    m_lastRoll.clear();
+
+    if (!takesAnotherTurn) {
+        m_currentPlayerId = (m_currentPlayerId + 1) % m_players.size();
+    }
 
     setupCurrentPlayerSpecialAbilities();
 
@@ -175,7 +213,7 @@ void GameLogic::rollDice(int diceRollCount)
     const int diceRollPerTryCount = 1;
     QVector<int> rollResults(maxRollNumber, 0);
     for (int i = 0; i < diceRollCount; ++i) {
-        rollResults[i] = DiceRoller{}.rollDice(diceRollPerTryCount);
+        rollResults[i] = m_diceRoller.rollDice(diceRollPerTryCount);
     }
 
     emit sendDiceRollResult(m_currentPlayerId, rollResults);
@@ -188,10 +226,6 @@ void GameLogic::rollDice(int diceRollCount)
         return;
     }
 
-    QTimer::singleShot(200, this, [this]() {  // 100ms delay
-        emit finishIncomeState(m_currentPlayerId);
-    });
-
     activatePlayersCards(rollResults);
 }
 
@@ -201,9 +235,6 @@ void GameLogic::setupCurrentPlayerSpecialAbilities()
     auto currentPlayer = m_players[m_currentPlayerId];
     if (currentPlayer->hasCard(CardId::RadioTower)) {
         currentPlayer->setCanRerollDice(true);
-    }
-    if (currentPlayer->hasCard(CardId::AmusementPark)) {
-        currentPlayer->setCanPurchaseTwice(true);
     }
     if (currentPlayer->hasCard(CardId::RailwayStation)) {
         currentPlayer->setCanRollTwoDice(true);

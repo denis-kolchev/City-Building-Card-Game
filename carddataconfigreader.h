@@ -35,6 +35,8 @@ public slots:
     void handleRequestCardData(CardId begin, CardId end, std::shared_ptr<CardDataHandler> handler);
 
 private:
+    std::shared_ptr<Card> createCard(int cardNumber, const QMap<QString, QString>& data);
+
     QVector<std::shared_ptr<Card>> readFromRange(CardId begin, CardId end);
 
 private:

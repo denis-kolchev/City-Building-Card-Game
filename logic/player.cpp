@@ -7,8 +7,6 @@ Player::Player(QString name, int id, QObject *parent)
     , m_id(id)
     , m_coins(START_COINS_NUMBER)
     , m_cardInventory(new CardInventory())
-    , m_canRerollDice(false)
-    , m_canPurchaseTwice(false)
     , QObject(parent)
 {
 }
@@ -18,48 +16,35 @@ Player::~Player()
     qDebug() << "Player is destroyed";
 }
 
-void Player::activateCards(QVector<std::shared_ptr<Player>>& players,
-                          std::shared_ptr<Player>& activePlayer,
-                          int dice1,
-                          int dice2)
+void Player::activateCards(CardColor color,
+                           QVector<std::shared_ptr<Player>>& players,
+                           Player& activePlayer,
+                           int dice1,
+                           int dice2)
 {
-    const auto& landmarks = m_cardInventory->landmarks();
-    for (auto it = landmarks.begin(), ite = landmarks.end(); it != ite; ++it) {
-        for (int i = 0; i < it.value(); ++i) {
-            qDebug() << "it value: " << it.value();
-            it.key()->activate(players, *this, *activePlayer, dice1, dice2);
-        }
+    const QMap<std::shared_ptr<Card>, int>* cards = nullptr;
+    switch (color) {
+    case CardColor::Red:
+        cards = &m_cardInventory->redCards();
+        break;
+    case CardColor::Green:
+        cards = &m_cardInventory->greenCards();
+        break;
+    case CardColor::Blue:
+        cards = &m_cardInventory->blueCards();
+        break;
+    case CardColor::Purple:
+        cards = &m_cardInventory->purpleCards();
+        break;
     }
 
-    const auto& redCards = m_cardInventory->redCards();
-    for (auto it = redCards.begin(), ite = redCards.end(); it != ite; ++it) {
+    // Copy: an effect may change the inventory while we iterate.
+    const auto stacks = *cards;
+    for (auto it = stacks.begin(), ite = stacks.end(); it != ite; ++it) {
         for (int i = 0; i < it.value(); ++i) {
-            it.key()->activate(players, *this, *activePlayer, dice1, dice2);
+            it.key()->activate(players, *this, activePlayer, dice1, dice2);
         }
     }
-
-    const auto& greenCards = m_cardInventory->greenCards();
-    for (auto it = greenCards.begin(), ite = greenCards.end(); it != ite; ++it) {
-        for (int i = 0; i < it.value(); ++i) {
-            it.key()->activate(players, *this, *activePlayer, dice1, dice2);
-        }
-    }
-
-    const auto& blueCards = m_cardInventory->blueCards();
-    for (auto it = blueCards.begin(), ite = blueCards.end(); it != ite; ++it) {
-        for (int i = 0; i < it.value(); ++i) {
-            it.key()->activate(players, *this, *activePlayer, dice1, dice2);
-        }
-    }
-
-    const auto& purpleCards = m_cardInventory->purpleCards();
-    for (auto it = purpleCards.begin(), ite = purpleCards.end(); it != ite; ++it) {
-        for (int i = 0; i < it.value(); ++i) {
-            it.key()->activate(players, *this, *activePlayer, dice1, dice2);
-        }
-    }
-
-    emit playerBalanceChanged(m_id, m_coins);
 }
 
 void Player::addCard(std::shared_ptr<Card> card)
@@ -86,11 +71,6 @@ bool Player::canRerollDice()
 bool Player::canRollTwoDice()
 {
     return m_canRollTwoDice;
-}
-
-bool Player::canPurchaseTwice()
-{
-    return m_canPurchaseTwice;
 }
 
 void Player::deductMoney(int amount)
@@ -146,12 +126,18 @@ bool Player::hasCard(CardId cardId)
 
 int Player::howManyCardsOfType(std::shared_ptr<Card> card)
 {
-    auto cards = m_cardInventory->getCards();
-    if (cards.contains(card)) {
+    if (!card) {
         return 0;
     }
 
-    return cards.find(card).value();
+    int count = 0;
+    const auto& cards = m_cardInventory->getCards();
+    for (auto it = cards.begin(), ite = cards.end(); it != ite; ++it) {
+        if (it.key()->id() == card->id()) {
+            count += it.value();
+        }
+    }
+    return count;
 }
 
 QString Player::name() const
@@ -163,11 +149,6 @@ void Player::removeCard(std::shared_ptr<Card> card)
 {
     m_cardInventory->removeCard(card);
     emit playerLoosesCard(m_id, card);
-}
-
-void Player::setCanPurchaseTwice(bool canPurchaseTwice)
-{
-    m_canPurchaseTwice = canPurchaseTwice;
 }
 
 void Player::setCanRerollDice(bool canReroll)

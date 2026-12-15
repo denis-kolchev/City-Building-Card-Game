@@ -1,5 +1,7 @@
 #include "tvcenter.h"
 
+#include <algorithm>
+
 TVCenter::TVCenter(const QString& title,
                    const QString& description,
                    const QString& imagePath,
@@ -25,32 +27,36 @@ void TVCenter::activate(QVector<std::shared_ptr<Player>>& players,
                         int dice1,
                         int dice2)
 {
-    // First, takes money from the richest player
-    int MONEY_TO_TAKE = 5;
-    if (hasActivationValue(dice1 + dice2) && &owner == &activePlayer) {
-        if (players.size() == 0) {
-            return;
-        }
-
-        auto richestPlayer = players.at(0);
-        for (auto player : players) {
-            if (player->balance() > richestPlayer->balance() && richestPlayer->name() != activePlayer.name()) {
-                richestPlayer = player;
-            }
-        }
-
-        int availableCoins = richestPlayer->balance();
-        if (availableCoins >= MONEY_TO_TAKE) {
-            richestPlayer->deductMoney(MONEY_TO_TAKE);
-            activePlayer.addCoins(MONEY_TO_TAKE);
-            qDebug() << "--- " << m_title << " - " << activePlayer.name() << " gain coins: " << MONEY_TO_TAKE;
-            qDebug() << "--- " << m_title << " - " << richestPlayer->name() << " loose income: " << MONEY_TO_TAKE;
-        } else {
-            richestPlayer->deductMoney(availableCoins);
-            activePlayer.addCoins(availableCoins);
-            qDebug() << "--- " << m_title << " - " << activePlayer.name() << " gain coins: " << availableCoins;
-            qDebug() << "--- " << m_title << " - " << richestPlayer->name() << " loose income: " << availableCoins;
-        }
-
+    // Takes 5 coins, or what they have, from the richest opponent.
+    // On a tie the opponent who comes first after the owner pays.
+    const int MONEY_TO_TAKE = 5;
+    if (!hasActivationValue(dice1 + dice2) || &owner != &activePlayer) {
+        return;
     }
+
+    int ownerIndex = -1;
+    for (int i = 0; i < players.size(); ++i) {
+        if (players[i].get() == &activePlayer) {
+            ownerIndex = i;
+        }
+    }
+    if (ownerIndex < 0) {
+        return;
+    }
+
+    std::shared_ptr<Player> richestPlayer;
+    for (int step = 1; step < players.size(); ++step) {
+        const auto& player = players[(ownerIndex + step) % players.size()];
+        if (!richestPlayer || player->balance() > richestPlayer->balance()) {
+            richestPlayer = player;
+        }
+    }
+    if (!richestPlayer) {
+        return;
+    }
+
+    const int coins = std::min(richestPlayer->balance(), MONEY_TO_TAKE);
+    richestPlayer->deductMoney(coins);
+    activePlayer.addCoins(coins);
+    qDebug() << "--- " << m_title << " - " << richestPlayer->name() << " pays " << coins << " to " << activePlayer.name();
 }
