@@ -27,6 +27,9 @@ struct Card: Identifiable, Hashable, Sendable {
     var name: String { Self.localized("card.\(key).name") }
     var details: String { Self.localized("card.\(key).description") }
 
+    /// The card's picture in Assets.xcassets, the same art as images/ of the Qt app.
+    var imageName: String { "card\(key)" }
+
     /// "5" or "9–10"; empty for landmarks.
     var rollText: String {
         if isLandmark { return "" }

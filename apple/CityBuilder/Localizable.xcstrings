@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
+    "?" : {
+      "shouldTranslate" : false
+    },
     "%@ builds %@ for %lld 🪙" : {
       "localizations" : {
         "ru" : {
@@ -121,6 +127,9 @@
         }
       }
     },
+    "%@: %@" : {
+      "shouldTranslate" : false
+    },
     "%@'s turn" : {
       "localizations" : {
         "ru" : {
@@ -131,13 +140,13 @@
         }
       }
     },
-    "%@: %@" : {
-      "shouldTranslate" : false
-    },
     "%lld" : {
       "shouldTranslate" : false
     },
     "%lld / %lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld 🪙" : {
       "shouldTranslate" : false
     },
     "%lld left" : {
@@ -150,13 +159,10 @@
         }
       }
     },
-    "%lld 🪙" : {
+    "×%lld" : {
       "shouldTranslate" : false
     },
     "= %lld" : {
-      "shouldTranslate" : false
-    },
-    "?" : {
       "shouldTranslate" : false
     },
     "All four landmarks are built." : {
@@ -179,16 +185,6 @@
         }
       }
     },
-    "Build Nothing" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ничего не строить"
-          }
-        }
-      }
-    },
     "Build all four landmarks before the other mayors do." : {
       "localizations" : {
         "ru" : {
@@ -205,6 +201,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Построить за %lld 🪙"
+          }
+        }
+      }
+    },
+    "Build Nothing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не строить"
           }
         }
       }
@@ -235,426 +241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отмена"
-          }
-        }
-      }
-    },
-    "City Builder" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "City Builder"
-          }
-        }
-      }
-    },
-    "Click a card in the market or a landmark on your table to build it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите на карту на рынке или на достопримечательность на своём столе, чтобы построить её."
-          }
-        }
-      }
-    },
-    "Coins" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Монеты"
-          }
-        }
-      }
-    },
-    "Don't Swap" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не меняться"
-          }
-        }
-      }
-    },
-    "Events" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "События"
-          }
-        }
-      }
-    },
-    "Keep" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить"
-          }
-        }
-      }
-    },
-    "Landmark" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Достопримечательность"
-          }
-        }
-      }
-    },
-    "Landmarks" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Достопримечательности"
-          }
-        }
-      }
-    },
-    "Landmarks: %lld of %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Достопримечательности: %1$lld из %2$lld"
-          }
-        }
-      }
-    },
-    "Market" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Рынок"
-          }
-        }
-      }
-    },
-    "Name of player %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Имя игрока %lld"
-          }
-        }
-      }
-    },
-    "New Game" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новая игра"
-          }
-        }
-      }
-    },
-    "No roll yet" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кубики ещё не брошены"
-          }
-        }
-      }
-    },
-    "Not enough coins to build anything." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Монет не хватает ни на одну постройку."
-          }
-        }
-      }
-    },
-    "Opponent" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Соперник"
-          }
-        }
-      }
-    },
-    "Others' turns" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В чужой ход"
-          }
-        }
-      }
-    },
-    "Play Again" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сыграть ещё"
-          }
-        }
-      }
-    },
-    "Player" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Игрок"
-          }
-        }
-      }
-    },
-    "Player %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Игрок %lld"
-          }
-        }
-      }
-    },
-    "Players" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Игроки"
-          }
-        }
-      }
-    },
-    "Radio Tower" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Радиовышка"
-          }
-        }
-      }
-    },
-    "Radio Tower: keep the roll or roll again." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Радиовышка: оставьте результат или перебросьте кубики."
-          }
-        }
-      }
-    },
-    "Roll 1 Die" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бросить 1 кубик"
-          }
-        }
-      }
-    },
-    "Roll 1 or 2 dice." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бросьте 1 или 2 кубика."
-          }
-        }
-      }
-    },
-    "Roll 2 Dice" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бросить 2 кубика"
-          }
-        }
-      }
-    },
-    "Roll Again" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перебросить"
-          }
-        }
-      }
-    },
-    "Start Game" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начать игру"
-          }
-        }
-      }
-    },
-    "Swap" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обменять"
-          }
-        }
-      }
-    },
-    "Swap one of your establishments for an opponent's one. Purple cards and landmarks cannot be swapped." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обменяйте одно своё предприятие на предприятие соперника. Фиолетовые карты и достопримечательности не обмениваются."
-          }
-        }
-      }
-    },
-    "The game is over." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Игра окончена."
-          }
-        }
-      }
-    },
-    "There are no copies of this card left." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этих карт больше не осталось."
-          }
-        }
-      }
-    },
-    "There is no such card." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Такой карты нет."
-          }
-        }
-      }
-    },
-    "These cards cannot be swapped." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эти карты нельзя обменять."
-          }
-        }
-      }
-    },
-    "This action is not available now." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сейчас это действие недоступно."
-          }
-        }
-      }
-    },
-    "This card is too expensive." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На эту карту не хватает монет."
-          }
-        }
-      }
-    },
-    "Turn" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ходит"
-          }
-        }
-      }
-    },
-    "Two dice need the Railway Station." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для двух кубиков нужен Вокзал."
-          }
-        }
-      }
-    },
-    "You can own only one copy of this card." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Такая карта может быть только одна."
-          }
-        }
-      }
-    },
-    "You give" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы отдаёте"
-          }
-        }
-      }
-    },
-    "You need the Railway Station to roll 2 dice." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы бросать 2 кубика, нужен Вокзал."
-          }
-        }
-      }
-    },
-    "You take" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы получаете"
-          }
-        }
-      }
-    },
-    "Your turn" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В свой ход"
           }
         }
       }
@@ -1305,8 +891,425 @@
         }
       }
     },
-    "×%lld" : {
-      "shouldTranslate" : false
+    "City Builder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City Builder"
+          }
+        }
+      }
+    },
+    "Click a card in the market or a landmark on your table to build it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на карту на рынке или на достопримечательность на своём столе, чтобы построить её."
+          }
+        }
+      }
+    },
+    "Coins" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Монеты"
+          }
+        }
+      }
+    },
+    "Don't Swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не меняться"
+          }
+        }
+      }
+    },
+    "Events" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "События"
+          }
+        }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить"
+          }
+        }
+      }
+    },
+    "Landmark" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательность"
+          }
+        }
+      }
+    },
+    "Landmarks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательности"
+          }
+        }
+      }
+    },
+    "Landmarks: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательности: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "Market" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рынок"
+          }
+        }
+      }
+    },
+    "Name of player %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя игрока %lld"
+          }
+        }
+      }
+    },
+    "New Game" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая игра"
+          }
+        }
+      }
+    },
+    "No roll yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кубики ещё не брошены"
+          }
+        }
+      }
+    },
+    "Not enough coins to build anything." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Монет не хватает ни на одну постройку."
+          }
+        }
+      }
+    },
+    "Opponent" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соперник"
+          }
+        }
+      }
+    },
+    "Others' turns" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В чужой ход"
+          }
+        }
+      }
+    },
+    "Play Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыграть ещё"
+          }
+        }
+      }
+    },
+    "Player" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игрок"
+          }
+        }
+      }
+    },
+    "Player %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игрок %lld"
+          }
+        }
+      }
+    },
+    "Players" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игроки"
+          }
+        }
+      }
+    },
+    "Radio Tower" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Радиовышка"
+          }
+        }
+      }
+    },
+    "Radio Tower: keep the roll or roll again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Радиовышка: оставьте результат или перебросьте кубики."
+          }
+        }
+      }
+    },
+    "Roll 1 Die" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросить 1 кубик"
+          }
+        }
+      }
+    },
+    "Roll 1 or 2 dice." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросьте 1 или 2 кубика."
+          }
+        }
+      }
+    },
+    "Roll 2 Dice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросить 2 кубика"
+          }
+        }
+      }
+    },
+    "Roll Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перебросить"
+          }
+        }
+      }
+    },
+    "Start Game" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать игру"
+          }
+        }
+      }
+    },
+    "Swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обменять"
+          }
+        }
+      }
+    },
+    "Swap one of your establishments for an opponent's one. Purple cards and landmarks cannot be swapped." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обменяйте одно своё предприятие на предприятие соперника. Фиолетовые карты и достопримечательности не обмениваются."
+          }
+        }
+      }
+    },
+    "The game is over." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игра окончена."
+          }
+        }
+      }
+    },
+    "There are no copies of this card left." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этих карт больше не осталось."
+          }
+        }
+      }
+    },
+    "There is no such card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такой карты нет."
+          }
+        }
+      }
+    },
+    "These cards cannot be swapped." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти карты нельзя обменять."
+          }
+        }
+      }
+    },
+    "This action is not available now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас это действие недоступно."
+          }
+        }
+      }
+    },
+    "This card is too expensive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На эту карту не хватает монет."
+          }
+        }
+      }
+    },
+    "Turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ходит"
+          }
+        }
+      }
+    },
+    "Two dice need the Railway Station." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для двух кубиков нужен Вокзал."
+          }
+        }
+      }
+    },
+    "You can own only one copy of this card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такая карта может быть только одна."
+          }
+        }
+      }
+    },
+    "You give" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы отдаёте"
+          }
+        }
+      }
+    },
+    "You need the Railway Station to roll 2 dice." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы бросать 2 кубика, нужен Вокзал."
+          }
+        }
+      }
+    },
+    "You take" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы получаете"
+          }
+        }
+      }
+    },
+    "Your turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В свой ход"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

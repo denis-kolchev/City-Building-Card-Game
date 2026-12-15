@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A temporary card face drawn from the card's data: color, name, the dice
-/// that activate it and the price. No pictures needed.
+/// A card face drawn from the card's data: color, the dice that activate it,
+/// the card's picture, name, description and price.
 struct CardView: View {
     enum Style { case full, compact }
 
@@ -16,35 +16,31 @@ struct CardView: View {
     /// The last roll activated this card.
     var activated = false
 
-    private var width: CGFloat { style == .full ? 128 : 96 }
-    private var height: CGFloat { style == .full ? 176 : 112 }
+    private var isFull: Bool { style == .full }
+    private var width: CGFloat { isFull ? 128 : 96 }
+    private var height: CGFloat { isFull ? 250 : 150 }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            VStack(spacing: style == .full ? 6 : 3) {
-                Text(card.name)
-                    .font(style == .full ? .callout.weight(.semibold) : .caption.weight(.semibold))
+            picture
+            if isFull {
+                Text(card.details)
+                    .font(.system(size: 10, weight: .medium))
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75)
-                if style == .full {
-                    Text(card.details)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(5)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-                footer
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, style == .full ? 6 : 4)
+            Spacer(minLength: 0)
+            footer
         }
+        .foregroundStyle(.white)
         .frame(width: width, height: height)
-        .background(.background, in: shape)
-        .overlay(shape.strokeBorder(card.tint.opacity(faded ? 0.35 : 1), lineWidth: 2))
+        .background(card.tint, in: shape)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(.black.opacity(0.18), lineWidth: 2))
         .overlay {
             if activated {
                 shape.strokeBorder(Color.yellow, lineWidth: 4)
@@ -64,43 +60,54 @@ struct CardView: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: style == .full ? 10 : 8, style: .continuous)
+        RoundedRectangle(cornerRadius: isFull ? 12 : 9, style: .continuous)
     }
 
+    /// The dice that activate the card, then its symbol and name, as on the Qt cards.
     private var header: some View {
-        HStack(spacing: 4) {
-            Image(systemName: card.symbol)
-            Spacer(minLength: 0)
+        VStack(spacing: isFull ? 1 : 0) {
             Text(card.isLandmark ? "★" : card.rollText)
-                .font(.system(style == .full ? .title3 : .callout, design: .rounded).weight(.heavy))
+                .font(.system(isFull ? .headline : .caption, design: .rounded).weight(.heavy))
                 .monospacedDigit()
+            HStack(spacing: 3) {
+                Image(systemName: card.symbol)
+                    .font(isFull ? .caption : .system(size: 8))
+                Text(card.name)
+                    .font(isFull ? .callout.weight(.bold) : .system(size: 10, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
         }
-        .font(style == .full ? .callout : .caption)
-        .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .frame(height: style == .full ? 34 : 24)
+        .padding(.horizontal, 5)
+        .padding(.vertical, isFull ? 5 : 3)
         .frame(maxWidth: .infinity)
-        .background(card.tint)
-        .clipShape(UnevenRoundedRectangle(
-            topLeadingRadius: style == .full ? 10 : 8,
-            topTrailingRadius: style == .full ? 10 : 8,
-            style: .continuous
-        ))
+    }
+
+    /// The card's art, square and as wide as the card.
+    private var picture: some View {
+        Image(card.imageName)
+            .resizable()
+            .scaledToFill()
+            .frame(width: width, height: width)
+            .clipped()
+            .accessibilityHidden(true)
     }
 
     private var footer: some View {
         HStack(spacing: 4) {
-            if style == .full {
+            if isFull {
                 Text(card.whenText)
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 9, weight: .medium))
+                    .opacity(0.85)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             Text("\(card.price) 🪙")
-                .font((style == .full ? Font.caption : Font.caption2).weight(.bold))
+                .font((isFull ? Font.caption : Font.caption2).weight(.bold))
                 .monospacedDigit()
         }
+        .padding(.horizontal, 7)
+        .padding(.bottom, isFull ? 6 : 4)
     }
 
     @ViewBuilder

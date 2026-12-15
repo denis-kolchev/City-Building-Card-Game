@@ -33,17 +33,6 @@
 		CB0000000000000000000006 /* CityBuilderTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CityBuilderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		CB0000000000000000000015 /* Exceptions for "CoreBridge" folder in "CBCGCore" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				include/CBCGBridge.h,
-				include/module.modulemap,
-			);
-			target = CB0000000000000000000021 /* CBCGCore */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CB0000000000000000000010 /* CityBuilder */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -57,21 +46,18 @@
 		};
 		CB0000000000000000000012 /* CoreBridge */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				CB0000000000000000000015 /* Exceptions for "CoreBridge" folder in "CBCGCore" target */,
-			);
 			path = CoreBridge;
 			sourceTree = "<group>";
 		};
 		CB0000000000000000000013 /* core/src */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			name = "core/src";
+			name = core/src;
 			path = ../core/src;
 			sourceTree = "<group>";
 		};
 		CB0000000000000000000014 /* core/include */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			name = "core/include";
+			name = core/include;
 			path = ../core/include;
 			sourceTree = "<group>";
 		};
