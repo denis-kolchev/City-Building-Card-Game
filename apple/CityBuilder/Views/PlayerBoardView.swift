@@ -25,17 +25,26 @@ struct PlayerBoardView: View {
 
             HStack(spacing: 8) {
                 ForEach(Card.landmarks) { card in
-                    if isActive && !player.has(card) {
-                        BuildableCard(card: card, style: .compact, faded: true)
-                    } else {
-                        CardView(card: card, style: .compact, faded: !player.has(card))
+                    Group {
+                        if isActive && !player.has(card) {
+                            BuildableCard(card: card, style: .compact, faded: true)
+                        } else {
+                            CardView(card: card, style: .compact, faded: !player.has(card))
+                        }
                     }
+                    .modifier(LandingBounce(trigger: model.landingCount(card, of: player.id)))
                 }
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 104), spacing: 10)], alignment: .leading, spacing: 12) {
                 ForEach(Card.establishments.filter(player.has)) { card in
-                    CardView(card: card, style: .compact, count: player.count(card), activated: activated(card))
+                    // A card bought this turn keeps its place hidden until it
+                    // flies in from the market.
+                    let shown = model.shownCount(card, of: player)
+                    CardView(card: card, style: .compact, count: max(shown, 1), activated: activated(card))
+                        .opacity(shown == 0 ? 0 : 1)
+                        .cardSpot(.table(player: player.id, card: card.id))
+                        .modifier(LandingBounce(trigger: model.landingCount(card, of: player.id)))
                 }
             }
             .padding(.top, 4)
@@ -53,6 +62,7 @@ struct PlayerBoardView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(isActive ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: isActive ? 2 : 1)
         )
+        .cardSpot(.board(player: player.id))
     }
 
     private var header: some View {

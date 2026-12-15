@@ -42,6 +42,32 @@ struct GameModelTests {
         #expect(model.log.last?.style == .warning)
     }
 
+    /// A bought card flies to the buyer's table: the table shows the old count
+    /// until it lands.
+    @Test func boughtCardFliesUntilItLands() throws {
+        let model = GameModel()
+        model.start(names: ["A", "B"], seed: 3)
+        model.rollDice(1)
+        try #require(model.phase == .build)
+        let wheat = Card.all.first { $0.key == "WheatField" }!
+        try #require(model.canBuy(wheat))
+        let buyer = model.activePlayer
+
+        model.buy(wheat)
+
+        let flight = try #require(model.flight)
+        #expect(flight.player == buyer && flight.card == wheat)
+        #expect(model.players[buyer].count(wheat) == 2)
+        #expect(model.shownCount(wheat, of: model.players[buyer]) == 1)
+        #expect(model.landingCount(wheat, of: buyer) == 0)
+
+        model.land(flight)
+
+        #expect(model.flight == nil)
+        #expect(model.shownCount(wheat, of: model.players[buyer]) == 2)
+        #expect(model.landingCount(wheat, of: buyer) == 1)
+    }
+
     /// Plays whole games through the model with simple bots, from the start to
     /// the victory screen, for 2, 3 and 4 players.
     @Test(arguments: [2, 3, 4])

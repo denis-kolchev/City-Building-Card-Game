@@ -14,6 +14,7 @@ struct MarketView: View {
                     let left = model.supply.indices.contains(card.id) ? model.supply[card.id] : 0
                     VStack(spacing: 4) {
                         BuildableCard(card: card, faded: left == 0)
+                            .cardSpot(.market(card: card.id))
                         Text("\(left) left")
                             .font(.caption)
                             .foregroundStyle(left == 0 ? .red : .secondary)

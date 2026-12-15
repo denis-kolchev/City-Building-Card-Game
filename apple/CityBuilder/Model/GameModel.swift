@@ -34,6 +34,14 @@ final class GameModel {
         let text: String
     }
 
+    /// A card just bought: the table shows it flying from the market to the
+    /// buyer's table and holds the new copy back until it lands.
+    struct Flight: Identifiable, Equatable {
+        let id: Int
+        let player: Int
+        let card: Card
+    }
+
     struct SwapChoice: Hashable {
         let opponent: Int
         let give: Card
@@ -57,6 +65,11 @@ final class GameModel {
     private(set) var log: [LogEntry] = []
     /// Why the core refused the last command.
     var notice: String?
+    /// The card on its way to the buyer's table.
+    private(set) var flight: Flight?
+    /// Landings on each player's table, by player and card id: the card
+    /// bounces when its count grows.
+    private(set) var landings: [Int: [Int: Int]] = [:]
 
     private(set) var canRollTwo = false
     private(set) var buyable: Set<Card> = []
@@ -64,6 +77,7 @@ final class GameModel {
 
     @ObservationIgnored private var session: Core.Session?
     @ObservationIgnored private var nextLogID = 0
+    @ObservationIgnored private var nextFlightID = 0
 
     var active: Player? { players.indices.contains(activePlayer) ? players[activePlayer] : nil }
     var diceTotal: Int { dice.reduce(0, +) }
@@ -81,6 +95,8 @@ final class GameModel {
         notice = nil
         winner = nil
         rollCount = 0
+        flight = nil
+        landings = [:]
         refresh()
         isPlaying = true
         if let active {
@@ -127,6 +143,24 @@ final class GameModel {
 
     func canBuy(_ card: Card) -> Bool { buyable.contains(card) }
 
+    /// Copies of the card the table shows: the one in flight is not there yet.
+    func shownCount(_ card: Card, of player: Player) -> Int {
+        let count = player.count(card)
+        guard let flight, flight.player == player.id, flight.card == card else { return count }
+        return max(count - 1, 0)
+    }
+
+    /// The flying card reached the table.
+    func land(_ landed: Flight) {
+        guard flight == landed else { return }
+        flight = nil
+        landings[landed.player, default: [:]][landed.card.id, default: 0] += 1
+    }
+
+    func landingCount(_ card: Card, of player: Int) -> Int {
+        landings[player]?[card.id] ?? 0
+    }
+
     private func run(_ command: (inout Core.Session) -> Int32) {
         guard var session else { return }
         notice = nil
@@ -168,6 +202,10 @@ final class GameModel {
             append(.swap, String(localized: "\(player) gives \(card) to \(other) for \(taken)"))
         case .CardBought:
             append(.build, String(localized: "\(player) builds \(card) for \(amount) 🪙"))
+            if Card.all.indices.contains(Int(event.card)) {
+                flight = Flight(id: nextFlightID, player: Int(event.player), card: Card.all[Int(event.card)])
+                nextFlightID += 1
+            }
         case .BuildStarted:
             break
         case .TurnStarted:

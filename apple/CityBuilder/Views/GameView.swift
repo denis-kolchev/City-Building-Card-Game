@@ -4,6 +4,8 @@ import SwiftUI
 /// the right. Dialogs open for the Radio Tower and the Business Center.
 struct GameView: View {
     @Environment(GameModel.self) private var model
+    /// The turn passed while a bought card was flying: scroll once it lands.
+    @State private var scrollAfterFlight = false
 
     private var columns: [GridItem] {
         let count = model.players.count == 3 ? 3 : 2
@@ -24,11 +26,25 @@ struct GameView: View {
                         }
                     }
                     .padding()
+                    // In the scrolled content, so the flight scrolls with the cards.
+                    .overlayPreferenceValue(CardSpotKey.self) { spots in
+                        CardFlightLayer(spots: spots)
+                    }
                 }
                 // With four players some tables are below the fold: show the
-                // new player's table when the turn passes.
+                // new player's table when the turn passes, after the bought
+                // card has landed on the last player's table.
                 .onChange(of: model.activePlayer) { _, active in
-                    withAnimation { proxy.scrollTo(active, anchor: .bottom) }
+                    if model.flight == nil {
+                        withAnimation { proxy.scrollTo(active, anchor: .bottom) }
+                    } else {
+                        scrollAfterFlight = true
+                    }
+                }
+                .onChange(of: model.flight == nil) { _, landed in
+                    guard landed, scrollAfterFlight else { return }
+                    scrollAfterFlight = false
+                    withAnimation { proxy.scrollTo(model.activePlayer, anchor: .bottom) }
                 }
             }
             .frame(maxWidth: .infinity)
