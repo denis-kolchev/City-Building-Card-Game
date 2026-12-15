@@ -2,6 +2,7 @@
 #include "ui/cardview.h"
 #include "ui/democardstackwidget.h"
 #include "ui/gamesceneboardwidget.h"
+#include "ui/table/tablewindow.h"
 
 #include <QApplication>
 #include <QString>
@@ -13,12 +14,15 @@ namespace {
 enum class LaunchTarget {
     CardViewDemo,
     BoardPrototype,
+    /// The table with bots, laid out as the Mac app.
     FullGame,
+    /// The first Qt interface: tabs per player and the network game.
+    ClassicGame,
 };
 
 /**
- * Which executable “project” runs when you start the app without --launch.
- * Override at runtime: --launch demo | board | game
+ * Which executable "project" runs when you start the app without --launch.
+ * Override at runtime: --launch demo | board | game | classic
  */
 static constexpr LaunchTarget kLaunchTarget = LaunchTarget::FullGame;
 
@@ -31,6 +35,8 @@ LaunchTarget launchTargetFromString(const QString &s)
         return LaunchTarget::BoardPrototype;
     if (lower == QLatin1String("game") || lower == QLatin1String("full"))
         return LaunchTarget::FullGame;
+    if (lower == QLatin1String("classic") || lower == QLatin1String("network"))
+        return LaunchTarget::ClassicGame;
     return kLaunchTarget;
 }
 
@@ -88,7 +94,7 @@ int runCardViewDemo(QApplication &app)
 
         for (int i = 0; i < 6; ++i) {
             auto *pile = new DemoCardStackWidget(
-                QStringLiteral("View %1 · Card %2").arg(v).arg(i),
+                QStringLiteral("View %1 \u00b7 Card %2").arg(v).arg(i),
                 demoImages[i]);
             pile->setCardCount(stackDepths[i]);
             pile->setStackDirection(pileDirs[i]);
@@ -124,7 +130,14 @@ int runBoardPrototype(QApplication &app, int argc, char **argv)
     return app.exec();
 }
 
-int runFullGame(QApplication &app, int offlinePlayers, bool useStartMenu)
+int runTable(QApplication &app)
+{
+    TableWindow window;
+    window.show();
+    return app.exec();
+}
+
+int runClassicGame(QApplication &app, int offlinePlayers, bool useStartMenu)
 {
     GameApplicationBuilder builder;
     builder.withConfigReader()
@@ -146,6 +159,7 @@ int runFullGame(QApplication &app, int offlinePlayers, bool useStartMenu)
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QApplication::setApplicationName(QStringLiteral("City Builder"));
 
     int offlinePlayers = 4;
     bool useStartMenu = false;
@@ -156,8 +170,10 @@ int main(int argc, char *argv[])
         return runCardViewDemo(app);
     case LaunchTarget::BoardPrototype:
         return runBoardPrototype(app, argc, argv);
+    case LaunchTarget::ClassicGame:
+        return runClassicGame(app, offlinePlayers, useStartMenu);
     case LaunchTarget::FullGame:
     default:
-        return runFullGame(app, offlinePlayers, useStartMenu);
+        return runTable(app);
     }
 }

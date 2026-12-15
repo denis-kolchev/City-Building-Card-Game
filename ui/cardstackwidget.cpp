@@ -50,10 +50,9 @@ bool CardStackWidget::isEmpty()
 CardId CardStackWidget::id()
 {
     if (m_cards.isEmpty()) {
-        return m_cards.at(0)->id();
-    } else {
         return CardId::None;
     }
+    return m_cards.at(0)->id();
 }
 
 void CardStackWidget::removeCard()

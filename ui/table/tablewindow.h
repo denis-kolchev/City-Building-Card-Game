@@ -1,0 +1,104 @@
+#ifndef TABLEWINDOW_H
+#define TABLEWINDOW_H
+
+// The game window, laid out and behaving as the Mac app (apple/): the setup
+// screen first, then the table with the market on top, the players' tables
+// below and the turn panel on the right.
+
+#include "../../logic/gamesession.h"
+
+#include <QHash>
+#include <QMainWindow>
+#include <QPointer>
+#include <QVector>
+#include <QWidget>
+
+class CardFlightLayer;
+class MarketWidget;
+class PlayerBoardWidget;
+class QButtonGroup;
+class QComboBox;
+class QGridLayout;
+class QLineEdit;
+class QScrollArea;
+class QStackedWidget;
+class RerollDialog;
+class SwapDialog;
+class TurnPanel;
+class VictoryOverlay;
+
+/// The number of players, their names and who of them are bots.
+class SetupWidget : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit SetupWidget(QWidget *parent = nullptr);
+
+signals:
+    void startRequested(const QVector<GameSession::Seat>& seats);
+
+private:
+    void setPlayerCount(int count);
+    void requestStart();
+
+    int m_playerCount = 2;
+    QVector<QWidget *> m_rows;
+    QVector<QLineEdit *> m_names;
+    QVector<QComboBox *> m_players;
+};
+
+/// The table of one game.
+class GameView : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit GameView(GameSession *session, QWidget *parent = nullptr);
+
+signals:
+    void newGameRequested();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    void rebuildBoards();
+    void refresh();
+    void refreshDialogs();
+    void startFlight(int flightId, int player, CardId card);
+    void scrollToActive();
+
+    GameSession *m_session;
+    QScrollArea *m_scroll;
+    QWidget *m_content;
+    MarketWidget *m_market;
+    QGridLayout *m_boardsGrid;
+    QVector<PlayerBoardWidget *> m_boards;
+    TurnPanel *m_turnPanel;
+    CardFlightLayer *m_flightLayer;
+    VictoryOverlay *m_victory;
+    QPointer<RerollDialog> m_reroll;
+    QPointer<SwapDialog> m_swap;
+    int m_shownActive = -1;
+    /// The turn passed while a bought card was flying: scroll once it lands.
+    bool m_scrollAfterFlight = false;
+};
+
+class TableWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit TableWindow(QWidget *parent = nullptr);
+
+    GameSession *session() const { return m_session; }
+
+private:
+    GameSession *m_session;
+    QStackedWidget *m_stack;
+    SetupWidget *m_setup;
+    GameView *m_game;
+};
+
+#endif // TABLEWINDOW_H

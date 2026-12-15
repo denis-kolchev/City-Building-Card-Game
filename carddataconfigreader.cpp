@@ -11,7 +11,13 @@ CardDataConfigReader::CardDataConfigReader(QString configFilePath)
     , m_isConfigDataReady(false)
 {
     if (m_configFilePath.isEmpty()) {
+        // A file next to the executable wins, so the texts can be edited;
+        // otherwise the copy built into the app, so a deployed app on any
+        // system finds its cards without installing the INI beside it.
         m_configFilePath = QCoreApplication::applicationDirPath() + "/CardsDataConfig.ini";
+        if (!QFile::exists(m_configFilePath) && QFile::exists(":/CardsDataConfig.ini")) {
+            m_configFilePath = ":/CardsDataConfig.ini";
+        }
     }
 
     m_isConfigDataReady = QFile::exists(m_configFilePath);

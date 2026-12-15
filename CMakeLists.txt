@@ -28,6 +28,7 @@ add_subdirectory(core)
 add_library(cbcg_logic STATIC
     logic/cards/card.h logic/cards/card.cpp
     logic/gamelogic.h logic/gamelogic.cpp
+    logic/gamesession.h logic/gamesession.cpp
     carddataconfigreader.h carddataconfigreader.cpp
 )
 target_include_directories(cbcg_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -80,6 +81,14 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
 
         ui/gameconfig.h ui/gameconfig.cpp
         ui/gamemainwindow.h ui/gamemainwindow.cpp
+
+        # The table, as the Mac app (apple/) lays it out.
+        ui/table/cardface.h ui/table/cardface.cpp
+        ui/table/cardflight.h ui/table/cardflight.cpp
+        ui/table/tablestyle.h
+        ui/table/tablewidgets.h ui/table/tablewidgets.cpp
+        ui/table/tabledialogs.h ui/table/tabledialogs.cpp
+        ui/table/tablewindow.h ui/table/tablewindow.cpp
     )
 
     # Make CardsDataConfig.ini visible in IDEs under "Configuration Files"

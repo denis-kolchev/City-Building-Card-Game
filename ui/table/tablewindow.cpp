@@ -1,0 +1,457 @@
+#include "tablewindow.h"
+
+#include "../../carddataconfigreader.h"
+#include "cardflight.h"
+#include "tabledialogs.h"
+#include "tablestyle.h"
+#include "tablewidgets.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QButtonGroup>
+#include <QComboBox>
+#include <QEvent>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenuBar>
+#include <QPainter>
+#include <QPropertyAnimation>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QShortcut>
+#include <QStackedWidget>
+#include <QTimer>
+#include <QVBoxLayout>
+
+namespace {
+
+/// The app's mark: an orange circle with two houses.
+class AppMark : public QWidget
+{
+public:
+    explicit AppMark(QWidget *parent)
+        : QWidget(parent)
+    {
+        setFixedSize(64, 64);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(255, 149, 0));
+        p.drawEllipse(rect().adjusted(1, 1, -1, -1));
+        p.setBrush(Qt::white);
+        p.drawRoundedRect(QRectF(16, 22, 15, 26), 2, 2);
+        p.drawRoundedRect(QRectF(33, 14, 15, 34), 2, 2);
+        p.setBrush(QColor(255, 149, 0));
+        for (int row = 0; row < 3; ++row) {
+            p.drawRect(QRectF(20, 27 + row * 7, 3, 3));
+            p.drawRect(QRectF(25, 27 + row * 7, 3, 3));
+        }
+        for (int row = 0; row < 4; ++row) {
+            p.drawRect(QRectF(37, 19 + row * 7, 3, 3));
+            p.drawRect(QRectF(42, 19 + row * 7, 3, 3));
+        }
+    }
+};
+
+/// A rounded panel, as a grouped form on the Mac.
+class GroupPanel : public QWidget
+{
+public:
+    explicit GroupPanel(QWidget *parent)
+        : QWidget(parent)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(palette().color(QPalette::Base));
+        p.drawRoundedRect(QRectF(rect()), 10, 10);
+    }
+};
+
+} // namespace
+
+// ---------------------------------------------------------------- setup ---
+
+SetupWidget::SetupWidget(QWidget *parent)
+    : QWidget(parent)
+{
+    setAutoFillBackground(true);
+    QPalette background = palette();
+    background.setColor(QPalette::Window, tablestyle::secondaryBackground(palette()));
+    setPalette(background);
+
+    auto *outer = new QVBoxLayout(this);
+    outer->setContentsMargins(40, 40, 40, 40);
+    outer->addStretch();
+
+    auto *column = new QVBoxLayout();
+    column->setSpacing(8);
+    column->addWidget(new AppMark(this), 0, Qt::AlignHCenter);
+    auto *title = new QLabel(tr("City Builder"), this);
+    tablestyle::setTitleFont(title, 30);
+    column->addWidget(title, 0, Qt::AlignHCenter);
+    auto *subtitle = new QLabel(tr("Build all four landmarks before the other mayors do."), this);
+    subtitle->setForegroundRole(QPalette::PlaceholderText);
+    column->addWidget(subtitle, 0, Qt::AlignHCenter);
+    outer->addLayout(column);
+    outer->addSpacing(28);
+
+    auto *form = new GroupPanel(this);
+    form->setFixedWidth(480);
+    auto *formLayout = new QVBoxLayout(form);
+    formLayout->setContentsMargins(16, 12, 16, 12);
+    formLayout->setSpacing(10);
+
+    // The number of players, as a segmented control.
+    auto *countRow = new QHBoxLayout();
+    countRow->addWidget(new QLabel(tr("Players"), form));
+    countRow->addStretch();
+    auto *counts = new QButtonGroup(this);
+    for (int count = GameSession::kMinPlayers; count <= GameSession::kMaxPlayers; ++count) {
+        auto *button = new QPushButton(QString::number(count), form);
+        button->setCheckable(true);
+        button->setChecked(count == m_playerCount);
+        button->setFixedWidth(56);
+        counts->addButton(button, count);
+        countRow->addWidget(button);
+    }
+    connect(counts, &QButtonGroup::idClicked, this, &SetupWidget::setPlayerCount);
+    formLayout->addLayout(countRow);
+
+    // A name and who plays for each seat. The first seat is a person's, the
+    // others are Normal bots, unless changed.
+    for (int index = 0; index < GameSession::kMaxPlayers; ++index) {
+        auto *row = new QWidget(form);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        auto *name = new QLineEdit(row);
+        name->setPlaceholderText(GameSession::defaultName(index));
+        name->setAccessibleName(tr("Name of player %1").arg(index + 1));
+        connect(name, &QLineEdit::returnPressed, this, &SetupWidget::requestStart);
+        auto *who = new QComboBox(row);
+        who->setAccessibleName(tr("Who plays for player %1").arg(index + 1));
+        who->addItem(tr("Human"), -1);
+        who->insertSeparator(1);
+        for (auto level : { GameSession::BotLevel::Easy, GameSession::BotLevel::Normal, GameSession::BotLevel::Hard }) {
+            who->addItem(GameSession::botName(level), int(level));
+        }
+        who->setCurrentIndex(index == 0 ? 0 : who->findData(int(GameSession::BotLevel::Normal)));
+        rowLayout->addWidget(name, 1);
+        rowLayout->addWidget(who);
+        formLayout->addWidget(row);
+        m_rows.push_back(row);
+        m_names.push_back(name);
+        m_players.push_back(who);
+    }
+    outer->addWidget(form, 0, Qt::AlignHCenter);
+    outer->addSpacing(28);
+
+    auto *start = new QPushButton(tr("Start Game"), this);
+    start->setMinimumSize(160, 36);
+    start->setDefault(true);
+    connect(start, &QPushButton::clicked, this, &SetupWidget::requestStart);
+    outer->addWidget(start, 0, Qt::AlignHCenter);
+    outer->addStretch();
+
+    setPlayerCount(m_playerCount);
+}
+
+void SetupWidget::setPlayerCount(int count)
+{
+    m_playerCount = count;
+    for (int index = 0; index < m_rows.size(); ++index) {
+        m_rows[index]->setVisible(index < count);
+    }
+}
+
+void SetupWidget::requestStart()
+{
+    QVector<GameSession::Seat> seats;
+    for (int index = 0; index < m_playerCount; ++index) {
+        GameSession::Seat seat;
+        seat.name = m_names[index]->text();
+        const int level = m_players[index]->currentData().toInt();
+        if (level >= 0) {
+            seat.bot = GameSession::BotLevel(level);
+        }
+        seats.push_back(seat);
+    }
+    emit startRequested(seats);
+}
+
+// ----------------------------------------------------------------- game ---
+
+GameView::GameView(GameSession *session, QWidget *parent)
+    : QWidget(parent)
+    , m_session(session)
+{
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_scroll = new QScrollArea(this);
+    m_scroll->setWidgetResizable(true);
+    m_scroll->setFrameShape(QFrame::NoFrame);
+    m_content = new QWidget(m_scroll);
+    auto *content = new QVBoxLayout(m_content);
+    content->setContentsMargins(16, 16, 16, 16);
+    content->setSpacing(16);
+    m_market = new MarketWidget(session, m_content);
+    content->addWidget(m_market);
+    m_boardsGrid = new QGridLayout();
+    m_boardsGrid->setSpacing(14);
+    content->addLayout(m_boardsGrid);
+    content->addStretch();
+    m_scroll->setWidget(m_content);
+    layout->addWidget(m_scroll, 1);
+
+    // In the scrolled content, so the flight scrolls with the cards.
+    m_flightLayer = new CardFlightLayer(m_content);
+    m_content->installEventFilter(this);
+
+    auto *divider = new QFrame(this);
+    divider->setFrameShape(QFrame::VLine);
+    divider->setFrameShadow(QFrame::Plain);
+    divider->setForegroundRole(QPalette::Mid);
+    layout->addWidget(divider);
+
+    m_turnPanel = new TurnPanel(session, this);
+    m_turnPanel->setFixedWidth(300);
+    layout->addWidget(m_turnPanel);
+
+    m_victory = new VictoryOverlay(session, this);
+    connect(m_victory, &VictoryOverlay::newGame, this, &GameView::newGameRequested);
+    connect(m_victory, &VictoryOverlay::playAgain, this, [this]() {
+        QVector<GameSession::Seat> seats;
+        for (const auto& player : m_session->players()) {
+            seats.push_back(player.seat());
+        }
+        m_session->start(seats);
+    });
+
+    // The turn's keys: 1 and 2 roll, Ctrl+Return (Cmd+Return on a Mac) builds nothing.
+    auto shortcut = [this](const QKeySequence& keys, void (TurnPanel::*action)()) {
+        auto *s = new QShortcut(keys, this);
+        connect(s, &QShortcut::activated, m_turnPanel, action);
+    };
+    shortcut(QKeySequence(Qt::Key_1), &TurnPanel::rollOne);
+    shortcut(QKeySequence(Qt::Key_2), &TurnPanel::rollTwo);
+    shortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), &TurnPanel::buildNothing);
+    shortcut(QKeySequence(Qt::CTRL | Qt::Key_Enter), &TurnPanel::buildNothing);
+
+    connect(session, &GameSession::gameStarted, this, [this]() {
+        m_victory->hide();
+        m_turnPanel->clearLog();
+        m_shownActive = -1;
+        m_scrollAfterFlight = false;
+        rebuildBoards();
+    });
+    connect(session, &GameSession::changed, this, &GameView::refresh);
+    connect(session, &GameSession::logAppended, m_turnPanel, &TurnPanel::appendLog);
+    connect(session, &GameSession::diceRolled, m_turnPanel, &TurnPanel::tumbleDice);
+    connect(session, &GameSession::flightStarted, this, [this](int id, int player, CardId card) {
+        // After the layout has made room for the new card.
+        QTimer::singleShot(0, this, [this, id, player, card]() { startFlight(id, player, card); });
+    });
+    connect(m_flightLayer, &CardFlightLayer::landed, session, &GameSession::land);
+    connect(session, &GameSession::cardLanded, this, [this](int player, CardId card) {
+        if (player >= 0 && player < m_boards.size()) {
+            m_boards[player]->bounce(card);
+        }
+        if (m_scrollAfterFlight) {
+            m_scrollAfterFlight = false;
+            scrollToActive();
+        }
+    });
+
+    m_market->rebuild();
+}
+
+void GameView::rebuildBoards()
+{
+    for (PlayerBoardWidget *board : m_boards) {
+        delete board;
+    }
+    m_boards.clear();
+
+    const int count = int(m_session->players().size());
+    const int columns = count == 3 ? 3 : 2;
+    for (int column = 0; column < 3; ++column) {
+        m_boardsGrid->setColumnStretch(column, column < columns ? 1 : 0);
+    }
+    for (int player = 0; player < count; ++player) {
+        auto *board = new PlayerBoardWidget(m_session, player, m_content);
+        m_boardsGrid->addWidget(board, player / columns, player % columns, Qt::AlignTop);
+        m_boards.push_back(board);
+    }
+    m_market->rebuild();
+    m_flightLayer->raise();
+}
+
+void GameView::refresh()
+{
+    if (!m_session->isPlaying()) {
+        return;
+    }
+    m_market->refresh();
+    for (PlayerBoardWidget *board : m_boards) {
+        board->refresh();
+    }
+    m_turnPanel->refresh();
+    refreshDialogs();
+
+    // With four players some tables are below the fold: show the new player's
+    // table when the turn passes, after the bought card has landed.
+    if (m_shownActive != m_session->activePlayer()) {
+        m_shownActive = m_session->activePlayer();
+        if (m_session->flight()) {
+            m_scrollAfterFlight = true;
+        } else {
+            QTimer::singleShot(0, this, &GameView::scrollToActive);
+        }
+    }
+
+    if (m_session->phase() == cbcg::Phase::GameOver && !m_victory->isVisible()) {
+        m_victory->present();
+    }
+}
+
+/// Shown while a person's game is in the phase; the dialog itself decides
+/// how to leave it. Bots decide without dialogs.
+void GameView::refreshDialogs()
+{
+    const bool reroll = m_session->phase() == cbcg::Phase::RerollDecision && m_session->isHumanTurn();
+    if (reroll && !m_reroll) {
+        m_reroll = new RerollDialog(m_session, this);
+        m_reroll->setAttribute(Qt::WA_DeleteOnClose);
+        m_reroll->open();
+    } else if (!reroll && m_reroll) {
+        m_reroll->accept();
+    }
+
+    const bool swap = m_session->phase() == cbcg::Phase::BusinessSwap && m_session->isHumanTurn();
+    if (swap && !m_swap) {
+        m_swap = new SwapDialog(m_session, this);
+        m_swap->setAttribute(Qt::WA_DeleteOnClose);
+        m_swap->open();
+    } else if (!swap && m_swap) {
+        m_swap->accept();
+    }
+}
+
+void GameView::startFlight(int flightId, int player, CardId card)
+{
+    const auto flight = m_session->flight();
+    if (!flight || flight->id != flightId) {
+        return;
+    }
+    m_content->layout()->activate();
+
+    // A landmark is built on the buyer's own table: nothing to fly.
+    CardFaceWidget *from = m_market->card(card);
+    if (!from || player < 0 || player >= m_boards.size()) {
+        m_session->land(flightId);
+        return;
+    }
+    const QRectF fromRect(from->mapTo(m_content, from->cardRect().topLeft()), from->cardRect().size());
+
+    QRectF toRect;
+    if (CardFaceWidget *to = m_boards[player]->card(card)) {
+        toRect = QRectF(to->mapTo(m_content, to->cardRect().topLeft()), to->cardRect().size());
+    } else {
+        // A compact card's place in the middle of the table.
+        const QRect board = m_boards[player]->geometry();
+        const QSize compact = cardface::cardSize(cardface::Style::Compact);
+        toRect = QRectF(board.center().x() - compact.width() / 2.0, board.center().y() - compact.height() / 2.0,
+                        compact.width(), compact.height());
+    }
+    m_flightLayer->fly(flightId, m_session->card(card), fromRect, toRect);
+}
+
+void GameView::scrollToActive()
+{
+    const int active = m_session->activePlayer();
+    if (active < 0 || active >= m_boards.size()) {
+        return;
+    }
+    // The bottom of the active table at the bottom of the view, if it is not in view.
+    QWidget *board = m_boards[active];
+    QScrollBar *bar = m_scroll->verticalScrollBar();
+    const int top = board->mapTo(m_content, QPoint(0, 0)).y();
+    const int bottom = top + board->height();
+    const int viewHeight = m_scroll->viewport()->height();
+    int target = bar->value();
+    if (bottom > bar->value() + viewHeight) {
+        target = bottom - viewHeight + 16;
+    } else if (top < bar->value()) {
+        target = top - 16;
+    }
+    target = qBound(bar->minimum(), target, bar->maximum());
+    if (target == bar->value()) {
+        return;
+    }
+    auto *animation = new QPropertyAnimation(bar, "value", this);
+    animation->setDuration(350);
+    animation->setEasingCurve(QEasingCurve::InOutQuad);
+    animation->setEndValue(target);
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+bool GameView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_content && event->type() == QEvent::Resize) {
+        m_flightLayer->setGeometry(m_content->rect());
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+// --------------------------------------------------------------- window ---
+
+TableWindow::TableWindow(QWidget *parent)
+    : QMainWindow(parent)
+    , m_session(new GameSession(this))
+    , m_stack(new QStackedWidget(this))
+{
+    CardDataConfigReader reader;
+    m_session->setCardCatalog(reader.readCatalog());
+
+    m_setup = new SetupWidget(m_stack);
+    m_game = new GameView(m_session, m_stack);
+    m_stack->addWidget(m_setup);
+    m_stack->addWidget(m_game);
+    setCentralWidget(m_stack);
+
+    connect(m_setup, &SetupWidget::startRequested, m_session, [this](const QVector<GameSession::Seat>& seats) {
+        m_session->start(seats);
+    });
+    connect(m_game, &GameView::newGameRequested, m_session, &GameSession::leave);
+    connect(m_session, &GameSession::gameStarted, this, [this]() { m_stack->setCurrentWidget(m_game); });
+    connect(m_session, &GameSession::gameLeft, this, [this]() { m_stack->setCurrentWidget(m_setup); });
+
+    QMenu *game = menuBar()->addMenu(tr("&Game"));
+    QAction *newGame = game->addAction(tr("&New Game"), m_session, &GameSession::leave);
+    newGame->setShortcut(QKeySequence::New);
+    newGame->setEnabled(false);
+    connect(m_session, &GameSession::changed, newGame, [this, newGame]() { newGame->setEnabled(m_session->isPlaying()); });
+    game->addSeparator();
+    QAction *quit = game->addAction(tr("&Quit"), qApp, &QApplication::quit);
+    quit->setShortcut(QKeySequence::Quit);
+    quit->setMenuRole(QAction::QuitRole);
+
+    setWindowTitle(tr("City Builder"));
+    setMinimumSize(1000, 680);
+    resize(1280, 820);
+}

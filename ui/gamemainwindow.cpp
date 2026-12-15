@@ -1,4 +1,4 @@
-#include "GameMainWindow.h"
+#include "gamemainwindow.h"
 #include "gameconfig.h"
 
 #include <QDockWidget>

@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>CardsDataConfig.ini</file>
         <file>images/cardAirport.jpeg</file>
         <file>images/cardAmusementPark.jpeg</file>
         <file>images/cardAnimalFarm.jpeg</file>
