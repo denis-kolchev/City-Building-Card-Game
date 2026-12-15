@@ -15,6 +15,7 @@ add_executable(cbcg_core_tests
     test_business_center.cpp
     test_games.cpp
     test_bots.cpp
+    test_protocol.cpp
 )
 target_link_libraries(cbcg_core_tests PRIVATE cbcg::core Catch2::Catch2WithMain)
 set_target_properties(cbcg_core_tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)

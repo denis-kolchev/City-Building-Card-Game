@@ -8,9 +8,11 @@ add_library(cbcg_core STATIC
     include/cbcg/cards.h
     include/cbcg/game.h
     include/cbcg/bot.h
+    include/cbcg/protocol.h
     src/income.h
     src/game.cpp
     src/bot.cpp
+    src/protocol.cpp
 )
 add_library(cbcg::core ALIAS cbcg_core)
 
