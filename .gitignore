@@ -17,3 +17,7 @@ CMakeLists.txt.user
 
 # macOS
 .DS_Store
+
+# Xcode (per-user)
+xcuserdata/
+*.xcuserstate

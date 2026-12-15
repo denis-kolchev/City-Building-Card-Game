@@ -1,0 +1,1313 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ builds %@ for %lld 🪙" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ строит «%2$@» за %3$lld 🪙"
+          }
+        }
+      }
+    },
+    "%@ builds nothing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ничего не строит"
+          }
+        }
+      }
+    },
+    "%@ gets %lld 🪙 from %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ получает %2$lld 🪙 («%3$@»)"
+          }
+        }
+      }
+    },
+    "%@ gives %@ to %@ for %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ отдаёт «%2$@» игроку %3$@ в обмен на «%4$@»"
+          }
+        }
+      }
+    },
+    "%@ may reroll (Radio Tower)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ может перебросить кубики (Радиовышка)"
+          }
+        }
+      }
+    },
+    "%@ may swap establishments (Business Center)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ может обменяться предприятиями (Деловой центр)"
+          }
+        }
+      }
+    },
+    "%@ pays %@ %lld 🪙 for %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ платит игроку %2$@ %3$lld 🪙 («%4$@»)"
+          }
+        }
+      }
+    },
+    "%@ rolled %lld. Keep the roll or roll again?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: выпало %2$lld. Оставить результат или перебросить?"
+          }
+        }
+      }
+    },
+    "%@ rolls %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ бросает кубик: %2$lld"
+          }
+        }
+      }
+    },
+    "%@ rolls %lld + %lld = %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ бросает кубики: %2$lld + %3$lld = %4$lld"
+          }
+        }
+      }
+    },
+    "%@ takes another turn (Amusement Park)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ходит ещё раз (Парк развлечений)"
+          }
+        }
+      }
+    },
+    "%@ wins!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ побеждает!"
+          }
+        }
+      }
+    },
+    "%@'s turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ход: %@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "shouldTranslate" : false
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld / %lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось %lld"
+          }
+        }
+      }
+    },
+    "%lld 🪙" : {
+      "shouldTranslate" : false
+    },
+    "= %lld" : {
+      "shouldTranslate" : false
+    },
+    "?" : {
+      "shouldTranslate" : false
+    },
+    "All four landmarks are built." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все четыре достопримечательности построены."
+          }
+        }
+      }
+    },
+    "Anyone's turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В любой ход"
+          }
+        }
+      }
+    },
+    "Build Nothing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не строить"
+          }
+        }
+      }
+    },
+    "Build all four landmarks before the other mayors do." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Постройте все четыре достопримечательности раньше других мэров."
+          }
+        }
+      }
+    },
+    "Build for %lld 🪙" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Построить за %lld 🪙"
+          }
+        }
+      }
+    },
+    "Business Center" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деловой центр"
+          }
+        }
+      }
+    },
+    "Business Center: choose cards to swap." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деловой центр: выберите карты для обмена."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмена"
+          }
+        }
+      }
+    },
+    "City Builder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City Builder"
+          }
+        }
+      }
+    },
+    "Click a card in the market or a landmark on your table to build it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на карту на рынке или на достопримечательность на своём столе, чтобы построить её."
+          }
+        }
+      }
+    },
+    "Coins" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Монеты"
+          }
+        }
+      }
+    },
+    "Don't Swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не меняться"
+          }
+        }
+      }
+    },
+    "Events" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "События"
+          }
+        }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить"
+          }
+        }
+      }
+    },
+    "Landmark" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательность"
+          }
+        }
+      }
+    },
+    "Landmarks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательности"
+          }
+        }
+      }
+    },
+    "Landmarks: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достопримечательности: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "Market" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рынок"
+          }
+        }
+      }
+    },
+    "Name of player %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя игрока %lld"
+          }
+        }
+      }
+    },
+    "New Game" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая игра"
+          }
+        }
+      }
+    },
+    "No roll yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кубики ещё не брошены"
+          }
+        }
+      }
+    },
+    "Not enough coins to build anything." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Монет не хватает ни на одну постройку."
+          }
+        }
+      }
+    },
+    "Opponent" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соперник"
+          }
+        }
+      }
+    },
+    "Others' turns" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В чужой ход"
+          }
+        }
+      }
+    },
+    "Play Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыграть ещё"
+          }
+        }
+      }
+    },
+    "Player" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игрок"
+          }
+        }
+      }
+    },
+    "Player %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игрок %lld"
+          }
+        }
+      }
+    },
+    "Players" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игроки"
+          }
+        }
+      }
+    },
+    "Radio Tower" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Радиовышка"
+          }
+        }
+      }
+    },
+    "Radio Tower: keep the roll or roll again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Радиовышка: оставьте результат или перебросьте кубики."
+          }
+        }
+      }
+    },
+    "Roll 1 Die" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросить 1 кубик"
+          }
+        }
+      }
+    },
+    "Roll 1 or 2 dice." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросьте 1 или 2 кубика."
+          }
+        }
+      }
+    },
+    "Roll 2 Dice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросить 2 кубика"
+          }
+        }
+      }
+    },
+    "Roll Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перебросить"
+          }
+        }
+      }
+    },
+    "Start Game" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать игру"
+          }
+        }
+      }
+    },
+    "Swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обменять"
+          }
+        }
+      }
+    },
+    "Swap one of your establishments for an opponent's one. Purple cards and landmarks cannot be swapped." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обменяйте одно своё предприятие на предприятие соперника. Фиолетовые карты и достопримечательности не обмениваются."
+          }
+        }
+      }
+    },
+    "The game is over." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игра окончена."
+          }
+        }
+      }
+    },
+    "There are no copies of this card left." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этих карт больше не осталось."
+          }
+        }
+      }
+    },
+    "There is no such card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такой карты нет."
+          }
+        }
+      }
+    },
+    "These cards cannot be swapped." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти карты нельзя обменять."
+          }
+        }
+      }
+    },
+    "This action is not available now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас это действие недоступно."
+          }
+        }
+      }
+    },
+    "This card is too expensive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На эту карту не хватает монет."
+          }
+        }
+      }
+    },
+    "Turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ходит"
+          }
+        }
+      }
+    },
+    "Two dice need the Railway Station." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для двух кубиков нужен Вокзал."
+          }
+        }
+      }
+    },
+    "You can own only one copy of this card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такая карта может быть только одна."
+          }
+        }
+      }
+    },
+    "You give" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы отдаёте"
+          }
+        }
+      }
+    },
+    "You need the Railway Station to roll 2 dice." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы бросать 2 кубика, нужен Вокзал."
+          }
+        }
+      }
+    },
+    "You take" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы получаете"
+          }
+        }
+      }
+    },
+    "Your turn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В свой ход"
+          }
+        }
+      }
+    },
+    "card.AmusementPark.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll a double to take another turn."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выпал дубль, сделайте ещё один ход."
+          }
+        }
+      }
+    },
+    "card.AmusementPark.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amusement Park"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Парк развлечений"
+          }
+        }
+      }
+    },
+    "card.AnimalFarm.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 1 coin from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 1 монету из банка."
+          }
+        }
+      }
+    },
+    "card.AnimalFarm.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animal Farm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ферма"
+          }
+        }
+      }
+    },
+    "card.AppleOrchard.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 3 coins from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 3 монеты из банка."
+          }
+        }
+      }
+    },
+    "card.AppleOrchard.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Orchard"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Яблоневый сад"
+          }
+        }
+      }
+    },
+    "card.Bakery.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 1 coin from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 1 монету из банка."
+          }
+        }
+      }
+    },
+    "card.Bakery.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bakery"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пекарня"
+          }
+        }
+      }
+    },
+    "card.BusinessCenter.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You may swap one of your establishments for an opponent's one, except purple cards."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно обменять одно своё предприятие на предприятие соперника, кроме фиолетовых."
+          }
+        }
+      }
+    },
+    "card.BusinessCenter.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Business Center"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деловой центр"
+          }
+        }
+      }
+    },
+    "card.Cafe.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take 1 coin from the player who rolled."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возьмите 1 монету у игрока, бросившего кубики."
+          }
+        }
+      }
+    },
+    "card.Cafe.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cafe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кафе"
+          }
+        }
+      }
+    },
+    "card.CheeseFactory.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 3 coins for each of your Animal Farms."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 3 монеты за каждую вашу ферму."
+          }
+        }
+      }
+    },
+    "card.CheeseFactory.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cheese Factory"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыроварня"
+          }
+        }
+      }
+    },
+    "card.Forest.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 1 coin from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 1 монету из банка."
+          }
+        }
+      }
+    },
+    "card.Forest.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forest"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лес"
+          }
+        }
+      }
+    },
+    "card.FruitMarket.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 2 coins for each of your Wheat Fields and Apple Orchards."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 2 монеты за каждое ваше пшеничное поле и яблоневый сад."
+          }
+        }
+      }
+    },
+    "card.FruitMarket.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fruit Market"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фруктовый рынок"
+          }
+        }
+      }
+    },
+    "card.FurnitureFactory.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 3 coins for each of your Forests and Mines."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 3 монеты за каждый ваш лес и шахту."
+          }
+        }
+      }
+    },
+    "card.FurnitureFactory.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Furniture Factory"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мебельная фабрика"
+          }
+        }
+      }
+    },
+    "card.Mine.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 5 coins from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 5 монет из банка."
+          }
+        }
+      }
+    },
+    "card.Mine.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mine"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шахта"
+          }
+        }
+      }
+    },
+    "card.RadioTower.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once per turn you may roll the dice again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Раз за ход можно перебросить кубики."
+          }
+        }
+      }
+    },
+    "card.RadioTower.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio Tower"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Радиовышка"
+          }
+        }
+      }
+    },
+    "card.RailwayStation.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You may roll 1 or 2 dice."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно бросать 1 или 2 кубика."
+          }
+        }
+      }
+    },
+    "card.RailwayStation.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Railway Station"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вокзал"
+          }
+        }
+      }
+    },
+    "card.Restaurant.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take 2 coins from the player who rolled."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возьмите 2 монеты у игрока, бросившего кубики."
+          }
+        }
+      }
+    },
+    "card.Restaurant.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurant"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ресторан"
+          }
+        }
+      }
+    },
+    "card.Shop.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 3 coins from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 3 монеты из банка."
+          }
+        }
+      }
+    },
+    "card.Shop.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shop"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Магазин"
+          }
+        }
+      }
+    },
+    "card.ShoppingMall.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your cafés, restaurants, bakeries and shops earn 1 coin more."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши кафе, рестораны, пекарни и магазины приносят на 1 монету больше."
+          }
+        }
+      }
+    },
+    "card.ShoppingMall.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shopping Mall"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Торговый центр"
+          }
+        }
+      }
+    },
+    "card.Stadium.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take 2 coins from every other player."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возьмите по 2 монеты у каждого соперника."
+          }
+        }
+      }
+    },
+    "card.Stadium.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stadium"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стадион"
+          }
+        }
+      }
+    },
+    "card.TVCenter.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take 5 coins from the richest opponent."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возьмите 5 монет у самого богатого соперника."
+          }
+        }
+      }
+    },
+    "card.TVCenter.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV Center"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Телецентр"
+          }
+        }
+      }
+    },
+    "card.WheatField.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get 1 coin from the bank."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получите 1 монету из банка."
+          }
+        }
+      }
+    },
+    "card.WheatField.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheat Field"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пшеничное поле"
+          }
+        }
+      }
+    },
+    "×%lld" : {
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}

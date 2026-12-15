@@ -1,0 +1,5 @@
+module CBCGBridge {
+    header "CBCGBridge.h"
+    requires cplusplus
+    export *
+}
