@@ -1,6 +1,7 @@
 # CMake / build outputs
 build/
 cmake-build-*/
+build-*/
 out/
 
 # Qt Creator (machine-specific)

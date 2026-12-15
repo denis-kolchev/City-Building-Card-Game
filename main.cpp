@@ -38,7 +38,7 @@ LaunchTarget launchTargetFromString(const QString &s)
 LaunchTarget parseLaunchTarget(int argc, char **argv, int &outOfflinePlayers, bool &outUseStartMenu)
 {
     LaunchTarget target = kLaunchTarget;
-    outOfflinePlayers = 2;
+    outOfflinePlayers = 4;
     outUseStartMenu = false;
 
     for (int i = 1; i < argc; ++i) {
@@ -149,7 +149,7 @@ int main(int argc, char *argv[])
 
     int offlinePlayers = 4;
     bool useStartMenu = false;
-    const LaunchTarget target = LaunchTarget::CardViewDemo;
+    const LaunchTarget target = parseLaunchTarget(argc, argv, offlinePlayers, useStartMenu);
 
     switch (target) {
     case LaunchTarget::CardViewDemo:

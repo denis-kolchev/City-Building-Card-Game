@@ -3,35 +3,21 @@
 
 /**
  * @brief The GameLogic class
- * The game logic class is responsible for managing the game state,
- * processing player actions and handling win/loss conditions.
- *
- * Maybe add
- * Game State Management
- * initializeGame() → Sets up players, the board, and initial conditions.
- * resetGame() → Resets the game state for a new session.
- * getGameState() → Returns the current game state for UI updates.
- *
- * Player & Turn Management
- * nextTurn() → Advances the turn to the next player.
- * getCurrentPlayer() → Returns the player whose turn it is.
- * getPlayerStats(Player *player) → information like money, cards, or score.
- *
- * Utility & Event Handling
- * onPlayerAction(ActionType action) → when a player interacts with the UI.
- * checkWinCondition() → Determines if someone has won the game.
+ * Connects the Qt interface to the rules in core/ (cbcg::Game): it turns
+ * button clicks into commands, and the events of the rules into the signals
+ * the windows listen to. It has no rules of its own.
  */
 
 #include "../carddataconfigreader.h"
-#include "bank.h"
-#include "diceroller.h"
-#include "player.h"
+
+#include <cbcg/game.h>
 
 #include <QObject>
+#include <QStringList>
 #include <QVector>
-#include <QDebug>
 
-// Make unable buttons invisible
+#include <memory>
+
 class GameLogic : public QObject
 {
     Q_OBJECT
@@ -39,27 +25,29 @@ class GameLogic : public QObject
 public:
     explicit GameLogic(QObject *parent = nullptr);
 
-    ~GameLogic();
+    ~GameLogic() override;
+
+    /// Texts and pictures for the signals that carry cards.
+    void setCardCatalog(CardCatalog catalog);
+
+    /// Starts from any state; the dice are random when dieSource is empty.
+    /// handleCreatePlayers() calls it with the initial state.
+    void startGame(cbcg::GameState state, cbcg::DieSource dieSource = {});
+
+    /// nullptr before the game starts.
+    const cbcg::GameState* state() const;
 
     int currentPlayerId() const;
 
-    std::shared_ptr<Bank> bank() const;
-
-    std::shared_ptr<Player> player(int playerId) const;
-
-    int playerCount() const;
-
-    /// Replaces the random die, so tests and replays get known rolls.
-    void setDieSource(DiceRoller::DieSource source);
+    std::shared_ptr<Card> card(CardId cardId) const;
 
 signals:
     void gameWon(int playerId);
 
-    void requestCardData(CardId startCardId,
-                         CardId finishCardId,
-                         std::shared_ptr<CardDataHandler> handler);
-
     void requestDiceRerollConfirmation(int playerId, QVector<int> rools);
+
+    /// Business Center: options[0] keeps the cards; answer with receiveBusinessSwapChoice.
+    void requestBusinessSwap(int playerId, QStringList options);
 
     void sendBankGetsCard(std::shared_ptr<Card> card);
 
@@ -88,8 +76,6 @@ signals:
 public slots:
     void handleCardClickedForPurchase(CardId cardId);
 
-    void handleConfigDataReadyToRead();
-
     void handleCreatePlayers(int playerCount);
 
     void handleRollDiceButtonClicked(int diceRollCount);
@@ -98,26 +84,22 @@ public slots:
 
     void receiveDiceRerollResponse(QVector<int> rollResults, bool confirmed);
 
-private:
-    void activatePlayersCards(QVector<int> rollResults);
-
-    void checkWinCondition();
-
-    void purchaseCard(std::shared_ptr<Card> card);
-
-    void resetPlayerTurnState();
-
-    void rollDice(int diceRollCount);
-
-    void setupCurrentPlayerSpecialAbilities();
+    void receiveBusinessSwapChoice(int optionIndex);
 
 private:
-    std::shared_ptr<Bank> m_bank;
-    QVector<std::shared_ptr<Player>> m_players;
-    DiceRoller m_diceRoller;
-    QVector<CardId> m_cardToWinIds;
-    QVector<int> m_lastRoll; // the roll that paid income this turn
-    int m_currentPlayerId;
+    void apply(const cbcg::Command& command);
+
+    void handleEvent(const cbcg::Event& event, const cbcg::Command& command, int playerBefore);
+
+    void emitBalanceChanges();
+
+    void offerBusinessSwap(int playerId);
+
+private:
+    CardCatalog m_catalog;
+    std::unique_ptr<cbcg::Game> m_game;
+    QVector<int> m_shownCoins;
+    QVector<cbcg::SwapCards> m_swapOptions;
 };
 
 #endif // GAMELOGIC_H

@@ -3,48 +3,39 @@
 
 #include "carddataconfigreader.h"
 #include "logic/gamelogic.h"
-#include "logic/player.h"
 
 #include <deque>
 #include <initializer_list>
 #include <memory>
 
-/// A game wired the same way as GameApplication, minus the UI and the network:
-/// card data comes from CardsDataConfig.ini and the dice come from a queue.
+/// GameLogic with the card texts from the INI, known dice and a log of
+/// every signal it sends, as "signalName arg arg".
 class TestGame
 {
 public:
     explicit TestGame(int playerCount);
 
+    explicit TestGame(cbcg::GameState state);
+
     GameLogic& logic();
 
-    std::shared_ptr<Player> player(int playerId);
+    const cbcg::GameState& state();
 
-    /// A fresh card instance read from the INI.
-    std::shared_ptr<Card> newCard(CardId cardId);
+    void queueDice(std::initializer_list<int> dice);
 
-    void give(int playerId, CardId cardId, int count = 1);
-
-    void takeAway(int playerId, CardId cardId);
-
-    void setCoins(int playerId, int coins);
-
-    int coins(int playerId);
-
-    /// Rolls as many dice as values are given; each die shows the given value.
+    /// Rolls as many dice as values are given.
     void roll(std::initializer_list<int> dice);
 
-    void buy(CardId cardId);
-
-    void skip();
+    /// The signals sent since the last call.
+    QStringList takeLog();
 
 private:
+    void record(const QString& entry);
+
     CardDataConfigReader m_reader;
     GameLogic m_logic;
-    std::deque<int> m_dice;
+    std::shared_ptr<std::deque<int>> m_dice = std::make_shared<std::deque<int>>();
+    QStringList m_log;
 };
-
-/// Runs the Qt event loop, so timers started by the logic can fire.
-void pumpEvents(int milliseconds);
 
 #endif // TESTGAME_H

@@ -1,13 +1,17 @@
 #ifndef CARDDATACONFIGREADER_H
 #define CARDDATACONFIGREADER_H
 
-#include "logic/carddatahandler.h"
-#include "cardfactory.h"
+#include "logic/cards/card.h"
 
-#include <QSettings>
+#include <QMap>
+#include <QObject>
 
-class Card; // Forward declaration
+#include <memory>
 
+using CardCatalog = QMap<CardId, std::shared_ptr<Card>>;
+
+/// Reads the texts and pictures of the cards from CardsDataConfig.ini.
+/// Prices and dice come from the rules (cbcg::kCards), not from the file.
 class CardDataConfigReader : public QObject
 {
     Q_OBJECT
@@ -17,31 +21,16 @@ public:
 
     bool isConfigDataReady();
 
-    /// Emits configDataReadyToRead when the INI was found; call once after connections are wired
-    /// so GameLogic can fill the bank before players are created.
+    /// Emits configDataReadyToRead when the INI was found; call once after connections are wired.
     void notifyConfigReady();
 
+    /// One display card for each card of the game.
+    CardCatalog readCatalog() const;
+
 signals:
-    // Signal emitted when config data is ready
     void configDataReadyToRead();
 
-    // Emitted with the requested card
-    void sendCardData(QVector<std::shared_ptr<Card>> data);
-
-public slots:
-    // Slot to handle range requests
-    void handleReadFromRange(CardId begin, CardId end);
-
-    void handleRequestCardData(CardId begin, CardId end, std::shared_ptr<CardDataHandler> handler);
-
 private:
-    std::shared_ptr<Card> createCard(int cardNumber, const QMap<QString, QString>& data);
-
-    QVector<std::shared_ptr<Card>> readFromRange(CardId begin, CardId end);
-
-private:
-    CardFactory m_factory;
-    QSettings m_settings;
     QString m_configFilePath;
     bool m_isConfigDataReady;
 };

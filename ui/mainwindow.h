@@ -47,6 +47,8 @@ public slots:
 
     void handleRequestDiceRerollConfirmation(int playerId, QVector<int> rools);
 
+    void handleRequestBusinessSwap(int playerId, QStringList options);
+
     void handleShowMainWindow(int playersCount);
 
     void handleSwitchToPlayerTurn(int playerId); // set incomestate
@@ -75,6 +77,9 @@ signals:
     void rollDiceButtonClicked(int diceRollCount);
 
     void sendDiceRerollResponse(QVector<int> rollResults, bool confirmed);
+
+    /// 0 keeps the cards; otherwise the index of the chosen option.
+    void sendBusinessSwapChoice(int optionIndex);
 
     void skipButtonClicked();
 

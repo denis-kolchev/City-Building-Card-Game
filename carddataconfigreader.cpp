@@ -1,28 +1,22 @@
 #include "carddataconfigreader.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QFile>
 #include <QRegularExpression>
-#include <QTimer>
+#include <QTextStream>
 
 CardDataConfigReader::CardDataConfigReader(QString configFilePath)
-    : m_settings(configFilePath, QSettings::IniFormat)
-    , m_configFilePath(configFilePath)
+    : m_configFilePath(configFilePath)
     , m_isConfigDataReady(false)
 {
-    // Still needs to change this code somehow
-    m_configFilePath = QCoreApplication::applicationDirPath() + "/CardsDataConfig.ini";
-    if (QFile::exists(m_configFilePath)) {
-        qDebug() << "Config file has found: " << m_configFilePath;
-        m_isConfigDataReady = true;
-        // Call timer, cause slot might not be created yet
-    } else {
-        m_isConfigDataReady = false;
-        qDebug() << "File not found!";
+    if (m_configFilePath.isEmpty()) {
+        m_configFilePath = QCoreApplication::applicationDirPath() + "/CardsDataConfig.ini";
     }
 
-    if (m_settings.status() != QSettings::NoError) {
-        qDebug() << "Error loading file!";
+    m_isConfigDataReady = QFile::exists(m_configFilePath);
+    if (!m_isConfigDataReady) {
+        qWarning() << "Card data file not found:" << m_configFilePath;
     }
 }
 
@@ -38,125 +32,51 @@ void CardDataConfigReader::notifyConfigReady()
     }
 }
 
-void CardDataConfigReader::handleReadFromRange(CardId begin, CardId end)
+CardCatalog CardDataConfigReader::readCatalog() const
 {
-    emit sendCardData(readFromRange(begin, end));
-}
-
-void CardDataConfigReader::handleRequestCardData(CardId begin,
-                                                 CardId end,
-                                                 std::shared_ptr<CardDataHandler> handler)
-{
-    auto cards = readFromRange(begin, end);
-
-    handler->handleCardData(cards);
-}
-
-namespace {
-
-CardType cardTypeFromString(const QString& typeStr)
-{
-    // "Agricultiral" is the spelling the INI used before; keep reading it.
-    if (typeStr == "Agricultural" || typeStr == "Agricultiral") {
-        return CardType::Agricultural;
-    } else if (typeStr == "Business") {
-        return CardType::Business;
-    } else if (typeStr == "Dining") {
-        return CardType::Dining;
-    } else if (typeStr == "Farm") {
-        return CardType::Farm;
-    } else if (typeStr == "Fruit") {
-        return CardType::Fruit;
-    } else if (typeStr == "Landmark") {
-        return CardType::Landmark;
-    } else if (typeStr == "Mining") {
-        return CardType::Mining;
-    } else if (typeStr == "Production") {
-        return CardType::Production;
-    } else if (typeStr == "Ship") {
-        return CardType::Ship;
-    } else if (typeStr == "Shop") {
-        return CardType::Shop;
-    }
-
-    qWarning() << "Unknown card type in the INI:" << typeStr;
-    return CardType::Agricultural;
-}
-
-} // namespace
-
-std::shared_ptr<Card> CardDataConfigReader::createCard(int cardNumber, const QMap<QString, QString>& data)
-{
-    const QString title = data.value("title", "Unknown");
-    const QString description = data.value("description", "No description");
-    const QString imagePath = data.value("image", "");
-
-    QSet<int> activationValues;
-    for (const QString& value : data.value("activationValue", "").split(' ', Qt::SkipEmptyParts)) {
-        activationValues.insert(value.toUShort());
-    }
-
-    const CardType type = cardTypeFromString(data.value("type", "Agricultural"));
-    const int pack = data.value("pack", "0").toUShort();
-    const int price = data.value("price", "0").toUShort();
-
-    return m_factory.createCard(title, description, imagePath, activationValues, type, pack, price, CardId(cardNumber));
-}
-
-QVector<std::shared_ptr<Card>> CardDataConfigReader::readFromRange(CardId begin, CardId end)
-{
-    QVector<std::shared_ptr<Card>> cards;
+    // [Card_07] holds the texts of CardId 7, the Cafe.
+    QMap<int, QMap<QString, QString>> sections;
 
     QFile file(m_configFilePath);
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&file);
+        const QRegularExpression sectionRegex(R"(\[Card_(\d+)\])");
+        const QRegularExpression keyValueRegex(R"((\w+)\s*=\s*(.*))");
 
-    if (!file.exists()) {
-        qDebug() << "Error: INI file not found at" << m_configFilePath;
-        return cards;
+        int currentSection = -1;
+        while (!in.atEnd()) {
+            const QString line = in.readLine().trimmed();
+            if (line.isEmpty() || line.startsWith(';') || line.startsWith('#')) {
+                continue;
+            }
+
+            const auto sectionMatch = sectionRegex.match(line);
+            if (sectionMatch.hasMatch()) {
+                currentSection = sectionMatch.captured(1).toInt();
+                continue;
+            }
+
+            const auto keyValueMatch = keyValueRegex.match(line);
+            if (keyValueMatch.hasMatch() && currentSection >= 0) {
+                sections[currentSection][keyValueMatch.captured(1)] = keyValueMatch.captured(2);
+            }
+        }
+    } else {
+        qWarning() << "Cannot open the card data file:" << m_configFilePath;
     }
 
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qDebug() << "Error: Cannot open INI file.";
-        return cards;
+    CardCatalog catalog;
+    for (const cbcg::CardInfo& info : cbcg::kCards) {
+        const auto data = sections.value(cbcg::index(info.id));
+        const QString title = data.value("title", QString("Card %1").arg(cbcg::index(info.id)));
+        catalog.insert(info.id, std::make_shared<Card>(title,
+                                                       data.value("description"),
+                                                       data.value("image"),
+                                                       displayActivationValues(info.id),
+                                                       displayCardType(info.id),
+                                                       data.value("pack", "0").toInt(),
+                                                       info.price,
+                                                       info.id));
     }
-
-    QTextStream in(&file);
-
-    QRegularExpression sectionRegex(R"(\[Card_(\d+)\])"); // Matches [Card_XX]
-    QRegularExpression keyValueRegex(R"((\w+)\s*=\s*(.*))"); // Matches key=value
-
-    QString currentSection;
-    QMap<QString, QString> currentCardData;
-
-    auto finishSection = [&]() {
-        if (currentSection.isEmpty()) {
-            return;
-        }
-        // The section number is the card id: [Card_07] is CardId::Cafe.
-        const int cardNumber = currentSection.toInt();
-        if (cardNumber >= int(begin) && cardNumber <= int(end)) {
-            cards.append(createCard(cardNumber, currentCardData));
-        }
-    };
-
-    while (!in.atEnd()) {
-        QString line = in.readLine().trimmed();
-        if (line.isEmpty() || line.startsWith(';') || line.startsWith('#')) continue;
-
-        QRegularExpressionMatch sectionMatch = sectionRegex.match(line);
-        if (sectionMatch.hasMatch()) {
-            finishSection();
-            currentSection = sectionMatch.captured(1);
-            currentCardData.clear();
-            continue;
-        }
-
-        QRegularExpressionMatch keyValueMatch = keyValueRegex.match(line);
-        if (keyValueMatch.hasMatch() && !currentSection.isEmpty()) {
-            currentCardData[keyValueMatch.captured(1)] = keyValueMatch.captured(2);
-        }
-    }
-    finishSection();
-
-    file.close();
-    return cards;
+    return catalog;
 }

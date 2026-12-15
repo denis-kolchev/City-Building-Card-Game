@@ -1,35 +1,18 @@
 #ifndef CARD_H
 #define CARD_H
 
+// What the Qt interface shows for a card. The rules live in core/
+// (cbcg::Game); this class only carries the texts, the picture and the
+// numbers printed on the card.
+
+#include <cbcg/cards.h>
+
 #include <QSet>
-#include <memory>
 #include <QString>
 
-class Player;
+#include <memory>
 
-enum class CardId : int
-{
-    RailwayStation      = 0,
-    ShoppingMall        = 1,
-    AmusementPark       = 2,
-    RadioTower          = 3,
-    WheatField          = 4,
-    AnimalFarm          = 5,
-    Bakery              = 6,
-    Cafe                = 7,
-    Shop                = 8,
-    Forest              = 9,
-    Stadium             = 10,
-    TVCenter            = 11,
-    BusinessCenter      = 12,
-    CheeseFactory       = 13,
-    FurnitureFactory    = 14,
-    Mine                = 15,
-    Restaurant          = 16,
-    AppleOrchard        = 17,
-    FruitMarket         = 18,
-    None                = 19,
-};
+using CardId = cbcg::CardId;
 
 enum class CardType {
     Agricultural,
@@ -37,7 +20,7 @@ enum class CardType {
     Dining,
     Farm,
     Fruit,
-    Landmark,
+    Landmark, // landmarks and purple cards, as the card widgets draw them
     Mining,
     Production,
     Ship,
@@ -55,14 +38,7 @@ public:
          int price,
          CardId id);
 
-    virtual ~Card() = default;
-
-    virtual void activate(QVector<std::shared_ptr<Player>>& players,
-                          Player& owner,
-                          Player& activePlayer,
-                          int dice1,
-                          int dice2) = 0;
-
+    /// Activation values are {0} for landmarks.
     QSet<int> activationValues() const;
 
     QString description() const;
@@ -81,7 +57,6 @@ public:
 
     CardType type() const;
 
-
 protected:
     QString m_title;
     QString m_description;
@@ -92,5 +67,11 @@ protected:
     int m_price;
     CardId m_id;
 };
+
+/// The card widgets' type for a card of the rules.
+CardType displayCardType(CardId id);
+
+/// Activation values as the widgets expect them: the dice range, or {0}.
+QSet<int> displayActivationValues(CardId id);
 
 #endif // CARD_H

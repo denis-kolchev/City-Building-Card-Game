@@ -55,3 +55,33 @@ QString Card::title() const {
 CardType Card::type() const {
     return m_type;
 }
+
+CardType displayCardType(CardId id)
+{
+    switch (cbcg::cardInfo(id).type) {
+    case cbcg::CardType::Agricultural: return CardType::Agricultural;
+    case cbcg::CardType::Farm:         return CardType::Farm;
+    case cbcg::CardType::Shop:         return CardType::Shop;
+    case cbcg::CardType::Dining:       return CardType::Dining;
+    case cbcg::CardType::Mining:       return CardType::Mining;
+    case cbcg::CardType::Production:   return CardType::Production;
+    case cbcg::CardType::Fruit:        return CardType::Fruit;
+    case cbcg::CardType::Major:        return CardType::Landmark;
+    case cbcg::CardType::Landmark:     return CardType::Landmark;
+    }
+    return CardType::Landmark;
+}
+
+QSet<int> displayActivationValues(CardId id)
+{
+    const auto& info = cbcg::cardInfo(id);
+    if (info.rollMin == 0) {
+        return { 0 };
+    }
+
+    QSet<int> values;
+    for (int roll = info.rollMin; roll <= info.rollMax; ++roll) {
+        values.insert(roll);
+    }
+    return values;
+}

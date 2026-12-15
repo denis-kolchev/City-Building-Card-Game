@@ -6,7 +6,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(CBCG_BUILD_TESTS "Build the game rules tests" ON)
@@ -20,42 +20,18 @@ else()
     find_package(Qt5 REQUIRED COMPONENTS StateMachine) # Ensure Qt5 compatibility
 endif()
 
-# Game rules: depends only on QtCore, so tests can link it without the UI.
+# The rules: plain C++20, no Qt (core/).
+add_subdirectory(core)
+
+# Qt adapter over the rules: GameLogic turns UI actions into commands and
+# events into signals; the reader adds texts and pictures from the INI.
 add_library(cbcg_logic STATIC
-    logic/cards/cafe.h logic/cards/cafe.cpp
     logic/cards/card.h logic/cards/card.cpp
-    logic/cards/wheatfield.h logic/cards/wheatfield.cpp
-    logic/cards/bakery.h logic/cards/bakery.cpp
-    logic/cards/shoppingmall.h logic/cards/shoppingmall.cpp
-    logic/cards/railwaystation.h logic/cards/railwaystation.cpp
-    logic/cards/amusementpark.h logic/cards/amusementpark.cpp
-    logic/cards/radiotower.h logic/cards/radiotower.cpp
-    logic/cards/animalfarm.h logic/cards/animalfarm.cpp
-    logic/cards/shop.h logic/cards/shop.cpp
-    logic/cards/forest.h logic/cards/forest.cpp
-    logic/cards/stadium.h logic/cards/stadium.cpp
-    logic/cards/businesscenter.h logic/cards/businesscenter.cpp
-    logic/cards/tvcenter.h logic/cards/tvcenter.cpp
-    logic/cards/cheesefactory.h logic/cards/cheesefactory.cpp
-    logic/cards/furniturefactory.h logic/cards/furniturefactory.cpp
-    logic/cards/mine.h logic/cards/mine.cpp
-    logic/cards/restaurant.h logic/cards/restaurant.cpp
-    logic/cards/appleorchard.h logic/cards/appleorchard.cpp
-    logic/cards/fruitmarket.h logic/cards/fruitmarket.cpp
-    logic/carddatahandler.h logic/carddatahandler.cpp
-    logic/diceroller.h logic/diceroller.cpp
-    logic/cardinventory.h logic/cardinventory.cpp
     logic/gamelogic.h logic/gamelogic.cpp
-    logic/player.h logic/player.cpp
     carddataconfigreader.h carddataconfigreader.cpp
-    cardfactory.h cardfactory.cpp
-    logic/bank.h logic/bank.cpp
-    logic/icardcontainer.h
-    logic/bankcardshandler.h logic/bankcardshandler.cpp
-    logic/initialplayercardshandler.h logic/initialplayercardshandler.cpp
 )
 target_include_directories(cbcg_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(cbcg_logic PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+target_link_libraries(cbcg_logic PUBLIC cbcg::core Qt${QT_VERSION_MAJOR}::Core)
 
 set(PROJECT_SOURCES
         main.cpp

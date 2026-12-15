@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include <QDir>
+#include <QInputDialog>
 #include <QLabel>
 #include <QMessageBox>
 #include <QScrollArea>
@@ -118,6 +119,18 @@ void MainWindow::handleRequestDiceRerollConfirmation(int playerId, QVector<int> 
 
     bool isConfirmed = (msgBox.clickedButton() == msgBox.button(QMessageBox::Yes));
     emit sendDiceRerollResponse(rools, isConfirmed);
+}
+
+void MainWindow::handleRequestBusinessSwap(int playerId, QStringList options)
+{
+    bool accepted = false;
+    const QString choice = QInputDialog::getItem(
+        this,
+        tr("Business Center"),
+        tr("Player %1, swap one of your establishments with an opponent?").arg(QChar('A' + playerId)),
+        options, 0, false, &accepted);
+
+    emit sendBusinessSwapChoice(accepted ? int(options.indexOf(choice)) : 0);
 }
 
 void MainWindow::handleShowMainWindow(int playersCount)

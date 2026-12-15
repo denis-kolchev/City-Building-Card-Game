@@ -61,13 +61,9 @@ void GameApplication::setupConnections()
     QObject::connect(m_network.get(), &NetworkManager::networkFinishIncomeState,
                      m_mainWindow.get(), &MainWindow::handleFinishIncomeState);
 
-    // configReader -> gameLogic
+    // configReader -> gameLogic: texts and pictures for the cards
     QObject::connect(m_configReader.get(), &CardDataConfigReader::configDataReadyToRead,
-                     m_gameLogic.get(), &GameLogic::handleConfigDataReadyToRead);
-
-    // gameLogic -> configReader
-    QObject::connect(m_gameLogic.get(), &GameLogic::requestCardData,
-                     m_configReader.get(), &CardDataConfigReader::handleRequestCardData);
+                     m_gameLogic.get(), [this]() { m_gameLogic->setCardCatalog(m_configReader->readCatalog()); });
 
     // gameLogic -> mainWindow
     QObject::connect(m_gameLogic.get(), &GameLogic::gameWon,
@@ -75,6 +71,9 @@ void GameApplication::setupConnections()
 
     QObject::connect(m_gameLogic.get(), &GameLogic::requestDiceRerollConfirmation,
                      m_mainWindow.get(), &MainWindow::handleRequestDiceRerollConfirmation);
+
+    QObject::connect(m_gameLogic.get(), &GameLogic::requestBusinessSwap,
+                     m_mainWindow.get(), &MainWindow::handleRequestBusinessSwap);
 
     QObject::connect(m_gameLogic.get(), &GameLogic::sendBankGetsCard,
                      m_mainWindow.get(), &MainWindow::receiveBankGetsCard);
@@ -131,6 +130,9 @@ void GameApplication::setupConnections()
 
     QObject::connect(m_mainWindow.get(), &MainWindow::sendDiceRerollResponse,
                      m_gameLogic.get(), &GameLogic::receiveDiceRerollResponse);
+
+    QObject::connect(m_mainWindow.get(), &MainWindow::sendBusinessSwapChoice,
+                     m_gameLogic.get(), &GameLogic::receiveBusinessSwapChoice);
 
     QObject::connect(m_mainWindow.get(), &MainWindow::skipButtonClicked,
                      m_gameLogic.get(), &GameLogic::handleSkipButtonClicked);

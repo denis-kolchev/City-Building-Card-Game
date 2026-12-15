@@ -1,43 +1,78 @@
 #include "testgame.h"
 
-#include "logic/carddatahandler.h"
-
 #include <catch2/catch_test_macros.hpp>
-
-#include <QEventLoop>
-#include <QTimer>
 
 namespace {
 
-class CapturingHandler : public CardDataHandler
+QString cardName(const std::shared_ptr<Card>& card)
 {
-public:
-    void handleCardData(QVector<std::shared_ptr<Card>> data) override
-    {
-        cards = data;
-    }
+    REQUIRE(card != nullptr);
+    return card->title();
+}
 
-    QVector<std::shared_ptr<Card>> cards;
-};
+QString numbers(const QVector<int>& values)
+{
+    QStringList parts;
+    for (int value : values) {
+        parts << QString::number(value);
+    }
+    return parts.join(',');
+}
 
 } // namespace
 
 TestGame::TestGame(int playerCount)
+    : TestGame(cbcg::Game::initialState(playerCount))
+{
+}
+
+TestGame::TestGame(cbcg::GameState state)
 {
     REQUIRE(m_reader.isConfigDataReady());
+    m_logic.setCardCatalog(m_reader.readCatalog());
 
-    QObject::connect(&m_logic, &GameLogic::requestCardData,
-                     &m_reader, &CardDataConfigReader::handleRequestCardData);
+    QObject::connect(&m_logic, &GameLogic::gameWon, [this](int p) { record(QString("gameWon %1").arg(p)); });
+    QObject::connect(&m_logic, &GameLogic::requestDiceRerollConfirmation, [this](int p, QVector<int> d) {
+        record(QString("requestDiceRerollConfirmation %1 %2").arg(p).arg(numbers(d)));
+    });
+    QObject::connect(&m_logic, &GameLogic::requestBusinessSwap, [this](int p, QStringList options) {
+        record(QString("requestBusinessSwap %1 %2 options").arg(p).arg(options.size()));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendBankGetsCard, [this](std::shared_ptr<Card> c) {
+        record("sendBankGetsCard " + cardName(c));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendBankLoosesCard, [this](std::shared_ptr<Card> c) {
+        record("sendBankLoosesCard " + cardName(c));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendCardPurchaseFailed, [this](int p, CardId id, QString message) {
+        record(QString("sendCardPurchaseFailed %1 %2 %3").arg(p).arg(cbcg::index(id)).arg(message));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendDiceRollResult, [this](int p, QVector<int> d) {
+        record(QString("sendDiceRollResult %1 %2").arg(p).arg(numbers(d)));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendPlayerBalanceChanged, [this](int p, int coins) {
+        record(QString("sendPlayerBalanceChanged %1 %2").arg(p).arg(coins));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendPlayerGetsCard, [this](int p, std::shared_ptr<Card> c) {
+        record(QString("sendPlayerGetsCard %1 ").arg(p) + cardName(c));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendPlayerLoosesCard, [this](int p, std::shared_ptr<Card> c) {
+        record(QString("sendPlayerLoosesCard %1 ").arg(p) + cardName(c));
+    });
+    QObject::connect(&m_logic, &GameLogic::sendRollTwoDiceAvailable, [this](int p) {
+        record(QString("sendRollTwoDiceAvailable %1").arg(p));
+    });
+    QObject::connect(&m_logic, &GameLogic::finishIncomeState, [this](int p) { record(QString("finishIncomeState %1").arg(p)); });
+    QObject::connect(&m_logic, &GameLogic::finishPurchaseState, [this](int p) { record(QString("finishPurchaseState %1").arg(p)); });
+    QObject::connect(&m_logic, &GameLogic::finishWaitState, [this](int p) { record(QString("finishWaitState %1").arg(p)); });
 
-    m_logic.setDieSource([this]() {
-        REQUIRE_FALSE(m_dice.empty());
-        const int value = m_dice.front();
-        m_dice.pop_front();
+    auto dice = m_dice;
+    m_logic.startGame(std::move(state), [dice]() {
+        REQUIRE_FALSE(dice->empty());
+        const int value = dice->front();
+        dice->pop_front();
         return value;
     });
-
-    m_logic.handleConfigDataReadyToRead();
-    m_logic.handleCreatePlayers(playerCount);
 }
 
 GameLogic& TestGame::logic()
@@ -45,70 +80,33 @@ GameLogic& TestGame::logic()
     return m_logic;
 }
 
-std::shared_ptr<Player> TestGame::player(int playerId)
+const cbcg::GameState& TestGame::state()
 {
-    auto player = m_logic.player(playerId);
-    REQUIRE(player != nullptr);
-    return player;
+    REQUIRE(m_logic.state() != nullptr);
+    return *m_logic.state();
 }
 
-std::shared_ptr<Card> TestGame::newCard(CardId cardId)
+void TestGame::queueDice(std::initializer_list<int> dice)
 {
-    auto handler = std::make_shared<CapturingHandler>();
-    m_reader.handleRequestCardData(cardId, cardId, handler);
-    REQUIRE(handler->cards.size() == 1);
-    REQUIRE(handler->cards.front() != nullptr);
-    REQUIRE(handler->cards.front()->id() == cardId);
-    return handler->cards.front();
-}
-
-void TestGame::give(int playerId, CardId cardId, int count)
-{
-    for (int i = 0; i < count; ++i) {
-        player(playerId)->addCard(newCard(cardId));
-    }
-}
-
-void TestGame::takeAway(int playerId, CardId cardId)
-{
-    auto card = player(playerId)->findCardById(cardId);
-    REQUIRE(card != nullptr);
-    player(playerId)->removeCard(card);
-}
-
-void TestGame::setCoins(int playerId, int coins)
-{
-    auto p = player(playerId);
-    p->deductMoney(p->balance());
-    p->addCoins(coins);
-}
-
-int TestGame::coins(int playerId)
-{
-    return player(playerId)->balance();
+    m_dice->insert(m_dice->end(), dice.begin(), dice.end());
 }
 
 void TestGame::roll(std::initializer_list<int> dice)
 {
-    REQUIRE(m_dice.empty());
-    m_dice.assign(dice.begin(), dice.end());
+    REQUIRE(m_dice->empty());
+    queueDice(dice);
     m_logic.handleRollDiceButtonClicked(int(dice.size()));
-    REQUIRE(m_dice.empty());
+    REQUIRE(m_dice->empty());
 }
 
-void TestGame::buy(CardId cardId)
+QStringList TestGame::takeLog()
 {
-    m_logic.handleCardClickedForPurchase(cardId);
+    QStringList log;
+    log.swap(m_log);
+    return log;
 }
 
-void TestGame::skip()
+void TestGame::record(const QString& entry)
 {
-    m_logic.handleSkipButtonClicked();
-}
-
-void pumpEvents(int milliseconds)
-{
-    QEventLoop loop;
-    QTimer::singleShot(milliseconds, &loop, &QEventLoop::quit);
-    loop.exec();
+    m_log << entry;
 }
