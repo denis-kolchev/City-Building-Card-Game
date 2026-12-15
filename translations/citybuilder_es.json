@@ -119,5 +119,8 @@
   "&Language": "&Idioma",
   "&Game": "&Juego",
   "&New Game": "&Nueva partida",
-  "&Quit": "&Salir"
+  "&Quit": "&Salir",
+  "&View": "&Ver",
+  "&Fit Table to Window": "&Ajustar la mesa a la ventana",
+  "Scale the market and the players' tables so they fit the window without scrolling.": "Escalar el mercado y los tableros de los jugadores para que quepan en la ventana sin desplazarse."
 }

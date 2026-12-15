@@ -14,6 +14,7 @@
 #include <QWidget>
 
 class FlowLayout;
+class QBoxLayout;
 class QHBoxLayout;
 class QLabel;
 class QListWidget;
@@ -59,6 +60,8 @@ public:
     explicit CoinLabel(QWidget *parent = nullptr);
 
     void setCoins(int coins, bool animate);
+    /// The table's scale: 1 at the natural size.
+    void setScale(qreal scale);
 
     QSize sizeHint() const override;
 
@@ -66,6 +69,9 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    QFont numberFont() const;
+
+    qreal m_scale = 1.0;
     int m_coins = 0;
     qreal m_shown = 0;
     QVariantAnimation *m_animation;
@@ -81,13 +87,19 @@ public:
 
     void rebuild();
     void refresh();
+    /// The table's scale: 1 at the natural size, less when fitted into the window.
+    void setScale(qreal scale);
     CardFaceWidget *card(CardId id) const { return m_cards.value(id); }
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void applyScale();
+
     GameSession *m_session;
+    qreal m_scale = 1.0;
+    QLabel *m_title = nullptr;
     FlowLayout *m_flow = nullptr;
     QHash<CardId, CardFaceWidget *> m_cards;
     QHash<CardId, QLabel *> m_left;
@@ -103,14 +115,22 @@ public:
 
     int player() const { return m_player; }
     void refresh();
+    /// The table's scale: 1 at the natural size, less when fitted into the window.
+    void setScale(qreal scale);
     /// The card's place on the table, for the flight; null if it has none.
     CardFaceWidget *card(CardId id) const;
     void bounce(CardId id);
+
+signals:
+    /// Establishments came or went: the table may need another height.
+    void cardsChanged();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void applyScale();
+    int iconSize() const;
     bool isActive() const;
     void refreshHeader();
     void refreshLandmarks();
@@ -118,6 +138,8 @@ private:
 
     GameSession *m_session;
     int m_player;
+    qreal m_scale = 1.0;
+    QBoxLayout *m_header = nullptr;
     QLabel *m_icon = nullptr;
     QLabel *m_name = nullptr;
     QLabel *m_caption = nullptr;

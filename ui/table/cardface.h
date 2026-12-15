@@ -46,9 +46,12 @@ struct Look {
     bool faded = false;
     /// The last roll activated this card.
     bool activated = false;
+    /// Drawn smaller when the table is fitted into the window.
+    qreal scale = 1.0;
 };
 
-/// The card with its margin, at the screen's pixel ratio; cached.
+/// The card with its margin, at the look's scale and the screen's pixel
+/// ratio; cached.
 QImage render(const Look& look, qreal devicePixelRatio);
 
 /// A coin: the currency mark, drawn so it looks the same on every system.
@@ -70,6 +73,11 @@ public:
     cardface::Style style() const { return m_look.style; }
     /// The card's rectangle inside the widget, without the margin.
     QRect cardRect() const;
+
+    /// Draws the card and its margin smaller (or larger) than the natural
+    /// size, for a table fitted into the window.
+    void setScale(qreal scale);
+    qreal scale() const { return m_look.scale; }
 
     void setCount(int count);
     void setBadge(const QString& badge);
@@ -101,6 +109,8 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
+    /// The card with its margin, at the widget's scale.
+    QSize scaledSize() const;
     void animateHover(bool hovering);
     void showBuildPopover();
     void updateToolTip();

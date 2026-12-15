@@ -100,7 +100,7 @@ void fade(QImage& image)
 
 QString lookKey(const Look& look, qreal dpr)
 {
-    return QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8")
+    return QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9")
         .arg(cbcg::index(look.card->id()))
         .arg(int(look.style))
         .arg(look.count)
@@ -108,7 +108,8 @@ QString lookKey(const Look& look, qreal dpr)
         .arg(look.faded)
         .arg(look.activated)
         .arg(dpr)
-        .arg(look.card->title());
+        .arg(look.card->title())
+        .arg(look.scale);
 }
 
 } // namespace
@@ -188,13 +189,16 @@ QImage render(const Look& look, qreal dpr)
     const CardId id = look.card->id();
     const QColor color = tint(id);
 
-    QImage image(qRound((size.width() + 2 * m) * dpr), qRound((size.height() + 2 * m) * dpr),
+    // Drawn at the natural size, scaled to the look's: sharp at any scale.
+    const qreal scale = look.scale;
+    QImage image(qRound((size.width() + 2 * m) * scale * dpr), qRound((size.height() + 2 * m) * scale * dpr),
                  QImage::Format_ARGB32_Premultiplied);
     image.setDevicePixelRatio(dpr);
     image.fill(Qt::transparent);
 
     QPainter p(&image);
     p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform);
+    p.scale(scale, scale);
 
     const QRectF face(m, m, size.width(), size.height());
     const qreal radius = full ? 12 : 9;
@@ -231,7 +235,7 @@ QImage render(const Look& look, qreal dpr)
     y += nameHeight + (full ? 5 : 3);
 
     // The picture, square and as wide as the card.
-    const QImage art = picture(look.card->imagePath(), size.width(), dpr);
+    const QImage art = picture(look.card->imagePath(), size.width(), dpr * scale);
     const QRectF artRect(face.left(), y, face.width(), face.width());
     if (!art.isNull()) {
         p.drawImage(artRect, art);
@@ -327,8 +331,7 @@ CardFaceWidget::CardFaceWidget(std::shared_ptr<Card> card, cardface::Style style
 {
     m_look.card = std::move(card);
     m_look.style = style;
-    const int m = cardface::margin(style);
-    setFixedSize(cardface::cardSize(style) + QSize(2 * m, 2 * m));
+    setFixedSize(scaledSize());
     setAttribute(Qt::WA_Hover);
     updateToolTip();
 
@@ -359,14 +362,32 @@ CardId CardFaceWidget::cardId() const
 
 QRect CardFaceWidget::cardRect() const
 {
+    const qreal m = cardface::margin(m_look.style);
+    const QSizeF card = cardface::cardSize(m_look.style);
+    const qreal s = m_look.scale;
+    return QRectF(m * s, m * s, card.width() * s, card.height() * s).toRect();
+}
+
+QSize CardFaceWidget::scaledSize() const
+{
     const int m = cardface::margin(m_look.style);
-    return QRect(QPoint(m, m), cardface::cardSize(m_look.style));
+    const QSize natural = cardface::cardSize(m_look.style) + QSize(2 * m, 2 * m);
+    return QSize(qRound(natural.width() * m_look.scale), qRound(natural.height() * m_look.scale));
 }
 
 QSize CardFaceWidget::sizeHint() const
 {
-    const int m = cardface::margin(m_look.style);
-    return cardface::cardSize(m_look.style) + QSize(2 * m, 2 * m);
+    return scaledSize();
+}
+
+void CardFaceWidget::setScale(qreal scale)
+{
+    if (qFuzzyCompare(m_look.scale, scale)) {
+        return;
+    }
+    m_look.scale = scale;
+    setFixedSize(scaledSize());
+    update();
 }
 
 void CardFaceWidget::setCount(int count)
@@ -465,6 +486,10 @@ void CardFaceWidget::paintEvent(QPaintEvent *)
 
     p.drawImage(QPointF(0, 0), cardface::render(m_look, devicePixelRatioF()));
 
+    // The outlines at the natural size, scaled with the card.
+    p.scale(m_look.scale, m_look.scale);
+    const qreal m = cardface::margin(m_look.style);
+    const QRectF card(QPointF(m, m), QSizeF(cardface::cardSize(m_look.style)));
     const bool full = m_look.style == cardface::Style::Full;
     const QColor accent = palette().color(QPalette::Highlight);
     if (m_buildable) {
@@ -473,12 +498,12 @@ void CardFaceWidget::paintEvent(QPaintEvent *)
         p.setPen(pen);
         p.setBrush(Qt::NoBrush);
         const qreal r = full ? 13 : 11;
-        p.drawRoundedRect(QRectF(cardRect()).adjusted(-4, -4, 4, 4), r, r);
+        p.drawRoundedRect(card.adjusted(-4, -4, 4, 4), r, r);
     }
     if (m_selected) {
         p.setPen(QPen(accent, 4));
         p.setBrush(Qt::NoBrush);
-        p.drawRoundedRect(QRectF(cardRect()).adjusted(2, 2, -2, -2), 8, 8);
+        p.drawRoundedRect(card.adjusted(2, 2, -2, -2), 8, 8);
     }
 }
 

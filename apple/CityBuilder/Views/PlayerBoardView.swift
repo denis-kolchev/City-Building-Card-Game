@@ -36,7 +36,7 @@ struct PlayerBoardView: View {
                 }
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 104), spacing: 10)], alignment: .leading, spacing: 12) {
+            CardGrid(minimum: 96, maximum: 104, spacing: 10, rowSpacing: 12, alignment: .leading) {
                 ForEach(Card.establishments.filter { model.hasPlace(for: $0, on: player) }) { card in
                     // A card bought or swapped in keeps its place hidden until
                     // it flies in; one swapped away keeps its place until it

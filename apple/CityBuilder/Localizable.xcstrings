@@ -700,6 +700,41 @@
         }
       }
     },
+    "Fit Table to Window" : {
+      "comment" : "A View menu item that scales the table to fit the window without scrolling.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملاءمة الطاولة للنافذة"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar la mesa a la ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapter la table à la fenêtre"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вписать стол в окно"
+          }
+        },
+        "zh" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放桌面以适应窗口"
+          }
+        }
+      }
+    },
     "×%lld" : {
       "shouldTranslate" : false
     },

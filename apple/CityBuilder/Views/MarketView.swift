@@ -9,7 +9,7 @@ struct MarketView: View {
             Label("Market", systemImage: "storefront.fill")
                 .font(.title3.bold())
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 140), spacing: 12)], spacing: 14) {
+            CardGrid(minimum: 128, maximum: 140, spacing: 12, rowSpacing: 14) {
                 ForEach(Card.establishments) { card in
                     let left = model.supply.indices.contains(card.id) ? model.supply[card.id] : 0
                     VStack(spacing: 4) {

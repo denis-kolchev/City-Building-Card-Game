@@ -119,5 +119,8 @@
   "&Language": "&Язык",
   "&Game": "&Игра",
   "&New Game": "&Новая игра",
-  "&Quit": "&Выход"
+  "&Quit": "&Выход",
+  "&View": "&Вид",
+  "&Fit Table to Window": "&Вписать стол в окно",
+  "Scale the market and the players' tables so they fit the window without scrolling.": "Масштабировать рынок и столы игроков, чтобы они помещались в окне без прокрутки."
 }

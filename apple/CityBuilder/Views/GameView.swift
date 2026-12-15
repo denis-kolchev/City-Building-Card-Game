@@ -4,50 +4,26 @@ import SwiftUI
 /// the right. Dialogs open for the Radio Tower and the Business Center.
 struct GameView: View {
     @Environment(GameModel.self) private var model
+    /// View > Fit Table to Window: the whole table scaled into the window
+    /// instead of scrolling.
+    @AppStorage(GameView.fitToWindowKey) private var fitToWindow = false
     /// The turn passed while a card was flying: scroll once it lands.
     @State private var scrollAfterFlight = false
 
-    private var columns: [GridItem] {
-        let count = model.players.count == 3 ? 3 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: count)
-    }
+    static let fitToWindowKey = "fitTableToWindow"
+
+    private var columns: Int { model.players.count == 3 ? 3 : 2 }
 
     var body: some View {
         HStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        MarketView()
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
-                            ForEach(model.players) { player in
-                                PlayerBoardView(player: player)
-                                    .id(player.id)
-                            }
-                        }
-                    }
-                    .padding()
-                    // In the scrolled content, so the flight scrolls with the cards.
-                    .overlayPreferenceValue(CardSpotKey.self) { spots in
-                        CardFlightLayer(spots: spots)
-                    }
-                }
-                // With four players some tables are below the fold: show the
-                // new player's table when the turn passes, after the bought
-                // card has landed on the last player's table.
-                .onChange(of: model.activePlayer) { _, active in
-                    if model.flights.isEmpty {
-                        withAnimation { proxy.scrollTo(active, anchor: .bottom) }
-                    } else {
-                        scrollAfterFlight = true
-                    }
-                }
-                .onChange(of: model.flights.isEmpty) { _, landed in
-                    guard landed, scrollAfterFlight else { return }
-                    scrollAfterFlight = false
-                    withAnimation { proxy.scrollTo(model.activePlayer, anchor: .bottom) }
+            Group {
+                if fitToWindow {
+                    FitToWindow { table }
+                } else {
+                    scrollingTable
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Divider()
 
@@ -68,6 +44,48 @@ struct GameView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: model.phase == .gameOver)
+    }
+
+    /// The market and the players' tables.
+    private var table: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            MarketView()
+            BoardColumns(columns: columns, spacing: 14) {
+                ForEach(model.players) { player in
+                    PlayerBoardView(player: player)
+                        .id(player.id)
+                }
+            }
+        }
+        .padding()
+        // In the content, so the flight scrolls and scales with the cards.
+        .overlayPreferenceValue(CardSpotKey.self) { spots in
+            CardFlightLayer(spots: spots)
+        }
+    }
+
+    /// The table at its natural size, scrolling when it does not fit.
+    private var scrollingTable: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                table
+            }
+            // With four players some tables are below the fold: show the
+            // new player's table when the turn passes, after the bought
+            // card has landed on the last player's table.
+            .onChange(of: model.activePlayer) { _, active in
+                if model.flights.isEmpty {
+                    withAnimation { proxy.scrollTo(active, anchor: .bottom) }
+                } else {
+                    scrollAfterFlight = true
+                }
+            }
+            .onChange(of: model.flights.isEmpty) { _, landed in
+                guard landed, scrollAfterFlight else { return }
+                scrollAfterFlight = false
+                withAnimation { proxy.scrollTo(model.activePlayer, anchor: .bottom) }
+            }
+        }
     }
 
     /// Shown while a person's game is in the phase; the dialog itself decides

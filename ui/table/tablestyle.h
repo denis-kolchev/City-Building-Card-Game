@@ -20,6 +20,19 @@ inline QColor secondaryBackground(const QPalette& palette)
     return window.lightness() > 128 ? window.darker(104) : window.lighter(125);
 }
 
+/// A length of the table at the table's scale: 1 at the natural size, less
+/// when the table is fitted into the window.
+inline int scaled(qreal length, qreal scale)
+{
+    return qRound(length * scale);
+}
+
+/// A font size at the table's scale; small, but still drawn.
+inline int scaledFont(qreal pixelSize, qreal scale)
+{
+    return qMax(6, qRound(pixelSize * scale));
+}
+
 inline void setTitleFont(QLabel *label, int pixelSize, int weight = QFont::Bold)
 {
     QFont f = label->font();
@@ -28,10 +41,10 @@ inline void setTitleFont(QLabel *label, int pixelSize, int weight = QFont::Bold)
     label->setFont(f);
 }
 
-inline void setCaptionFont(QLabel *label)
+inline void setCaptionFont(QLabel *label, qreal scale = 1.0)
 {
     QFont f = label->font();
-    f.setPixelSize(11);
+    f.setPixelSize(scaledFont(11, scale));
     label->setFont(f);
 }
 

@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSettings>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QTimer>
@@ -85,6 +86,14 @@ protected:
         p.drawRoundedRect(QRectF(rect()), 10, 10);
     }
 };
+
+/// Where the "fit the table to the window" choice is kept.
+const QString kFitToWindowKey = QStringLiteral("fitTableToWindow");
+
+/// The smallest scale of a table fitted into the window, and the step of
+/// the scales tried: a few steps keep the cards' cache small.
+constexpr qreal kMinimumScale = 0.3;
+constexpr qreal kScaleStep = 0.025;
 
 } // namespace
 
@@ -202,7 +211,12 @@ void SetupWidget::requestStart()
 GameView::GameView(GameSession *session, QWidget *parent)
     : QWidget(parent)
     , m_session(session)
+    , m_fitTimer(new QTimer(this))
 {
+    m_fitTimer->setSingleShot(true);
+    m_fitTimer->setInterval(0);
+    connect(m_fitTimer, &QTimer::timeout, this, &GameView::fitNow);
+
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
@@ -211,21 +225,23 @@ GameView::GameView(GameSession *session, QWidget *parent)
     m_scroll->setWidgetResizable(true);
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_content = new QWidget(m_scroll);
-    auto *content = new QVBoxLayout(m_content);
-    content->setContentsMargins(16, 16, 16, 16);
-    content->setSpacing(16);
+    m_contentLayout = new QVBoxLayout(m_content);
+    m_contentLayout->setContentsMargins(16, 16, 16, 16);
+    m_contentLayout->setSpacing(16);
     m_market = new MarketWidget(session, m_content);
-    content->addWidget(m_market);
+    m_contentLayout->addWidget(m_market);
     m_boardsGrid = new QGridLayout();
     m_boardsGrid->setSpacing(14);
-    content->addLayout(m_boardsGrid);
-    content->addStretch();
+    m_contentLayout->addLayout(m_boardsGrid);
+    m_contentLayout->addStretch();
     m_scroll->setWidget(m_content);
     layout->addWidget(m_scroll, 1);
 
     // In the scrolled content, so the flight scrolls with the cards.
     m_flightLayer = new CardFlightLayer(m_content);
     m_content->installEventFilter(this);
+    // A fitted table follows the window's size.
+    m_scroll->viewport()->installEventFilter(this);
 
     auto *divider = new QFrame(this);
     divider->setFrameShape(QFrame::VLine);
@@ -239,13 +255,7 @@ GameView::GameView(GameSession *session, QWidget *parent)
 
     m_victory = new VictoryOverlay(session, this);
     connect(m_victory, &VictoryOverlay::newGame, this, &GameView::newGameRequested);
-    connect(m_victory, &VictoryOverlay::playAgain, this, [this]() {
-        QVector<GameSession::Seat> seats;
-        for (const auto& player : m_session->players()) {
-            seats.push_back(player.seat());
-        }
-        m_session->start(seats);
-    });
+    connect(m_victory, &VictoryOverlay::playAgain, m_session, &GameSession::restart);
 
     // The turn's keys: 1 and 2 roll, Ctrl+Return (Cmd+Return on a Mac) builds nothing.
     auto shortcut = [this](const QKeySequence& keys, void (TurnPanel::*action)()) {
@@ -299,11 +309,110 @@ void GameView::rebuildBoards()
     }
     for (int player = 0; player < count; ++player) {
         auto *board = new PlayerBoardWidget(m_session, player, m_content);
+        board->setScale(m_scale);
+        connect(board, &PlayerBoardWidget::cardsChanged, this, &GameView::scheduleFit);
         m_boardsGrid->addWidget(board, player / columns, player % columns, Qt::AlignTop);
         m_boards.push_back(board);
     }
     m_market->rebuild();
     m_flightLayer->raise();
+    scheduleFit();
+}
+
+void GameView::setFitToWindow(bool fit)
+{
+    m_fitToWindow = fit;
+    const Qt::ScrollBarPolicy policy = fit ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
+    m_scroll->setVerticalScrollBarPolicy(policy);
+    m_scroll->setHorizontalScrollBarPolicy(policy);
+    if (fit) {
+        fitNow();
+    } else {
+        m_fitTimer->stop();
+        setScale(1.0);
+    }
+}
+
+void GameView::scheduleFit()
+{
+    if (m_fitToWindow) {
+        m_fitTimer->start();
+    }
+}
+
+void GameView::setScale(qreal scale)
+{
+    if (qFuzzyCompare(m_scale, scale)) {
+        return;
+    }
+    m_scale = scale;
+    const int margin = tablestyle::scaled(16, scale);
+    m_contentLayout->setContentsMargins(margin, margin, margin, margin);
+    m_contentLayout->setSpacing(tablestyle::scaled(16, scale));
+    m_boardsGrid->setSpacing(tablestyle::scaled(14, scale));
+    m_market->setScale(scale);
+    for (PlayerBoardWidget *board : std::as_const(m_boards)) {
+        board->setScale(scale);
+    }
+
+    // The layouts and the widgets keep their sizes for the old scale: forget
+    // them all, so the next measure sees the new one.
+    for (QWidget *widget : m_content->findChildren<QWidget *>()) {
+        widget->updateGeometry();
+    }
+    for (QLayout *layout : m_content->findChildren<QLayout *>()) {
+        layout->invalidate();
+    }
+    m_contentLayout->invalidate();
+}
+
+int GameView::contentHeight(int width) const
+{
+    if (m_contentLayout->totalMinimumSize().width() > width) {
+        return -1;
+    }
+    return m_contentLayout->hasHeightForWidth() ? m_contentLayout->totalHeightForWidth(width)
+                                                 : m_contentLayout->totalSizeHint().height();
+}
+
+void GameView::fitNow()
+{
+    m_fitTimer->stop();
+    if (!m_fitToWindow) {
+        return;
+    }
+    const QSize available = m_scroll->viewport()->size();
+    if (available.isEmpty()) {
+        return;
+    }
+    auto fits = [&](qreal scale) {
+        setScale(scale);
+        const int height = contentHeight(available.width());
+        return height >= 0 && height <= available.height();
+    };
+    auto scaleAt = [](int step) { return 1.0 - step * kScaleStep; };
+
+    // The steps from the natural size (0) down to the smallest scale; the
+    // larger the scale, the taller the table, so the first that fits wins.
+    const int last = qRound((1.0 - kMinimumScale) / kScaleStep);
+    int best = last;
+    if (fits(scaleAt(0))) {
+        best = 0;
+    } else {
+        int tooLarge = 0;
+        int fitting = last;
+        while (fitting - tooLarge > 1) {
+            const int middle = (tooLarge + fitting) / 2;
+            if (fits(scaleAt(middle))) {
+                fitting = middle;
+            } else {
+                tooLarge = middle;
+            }
+        }
+        best = fitting;
+    }
+    setScale(scaleAt(best));
+    m_content->layout()->activate();
 }
 
 void GameView::refresh()
@@ -363,6 +472,11 @@ void GameView::startFlight(int flightId, int player, CardId card)
     if (!flight || flight->id != flightId) {
         return;
     }
+    // The bought card may need a new row: fit the table first, so the card
+    // flies to its place at the new scale.
+    if (m_fitTimer->isActive()) {
+        fitNow();
+    }
     m_content->layout()->activate();
 
     // A landmark is built on the buyer's own table: nothing to fly.
@@ -379,7 +493,7 @@ void GameView::startFlight(int flightId, int player, CardId card)
     } else {
         // A compact card's place in the middle of the table.
         const QRect board = m_boards[player]->geometry();
-        const QSize compact = cardface::cardSize(cardface::Style::Compact);
+        const QSize compact = cardface::cardSize(cardface::Style::Compact) * m_scale;
         toRect = QRectF(board.center().x() - compact.width() / 2.0, board.center().y() - compact.height() / 2.0,
                         compact.width(), compact.height());
     }
@@ -420,6 +534,9 @@ bool GameView::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_content && event->type() == QEvent::Resize) {
         m_flightLayer->setGeometry(m_content->rect());
     }
+    if (watched == m_scroll->viewport() && event->type() == QEvent::Resize) {
+        scheduleFit();
+    }
     return QWidget::eventFilter(watched, event);
 }
 
@@ -455,6 +572,17 @@ TableWindow::TableWindow(QWidget *parent)
     QAction *quit = game->addAction(tr("&Quit"), qApp, &QApplication::quit);
     quit->setShortcut(QKeySequence::Quit);
     quit->setMenuRole(QAction::QuitRole);
+
+    QMenu *view = menuBar()->addMenu(tr("&View"));
+    QAction *fit = view->addAction(tr("&Fit Table to Window"));
+    fit->setCheckable(true);
+    fit->setToolTip(tr("Scale the market and the players' tables so they fit the window without scrolling."));
+    fit->setChecked(QSettings().value(kFitToWindowKey, false).toBool());
+    m_game->setFitToWindow(fit->isChecked());
+    connect(fit, &QAction::toggled, this, [this](bool checked) {
+        QSettings().setValue(kFitToWindowKey, checked);
+        m_game->setFitToWindow(checked);
+    });
 
     QMenu *language = menuBar()->addMenu(tr("&Language"));
     auto *group = new QActionGroup(language);

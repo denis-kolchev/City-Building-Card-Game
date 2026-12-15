@@ -162,13 +162,28 @@ void CoinLabel::setCoins(int coins, bool animate)
     update();
 }
 
-QSize CoinLabel::sizeHint() const
+void CoinLabel::setScale(qreal scale)
+{
+    if (qFuzzyCompare(m_scale, scale)) {
+        return;
+    }
+    m_scale = scale;
+    updateGeometry();
+    update();
+}
+
+QFont CoinLabel::numberFont() const
 {
     QFont f = font();
-    f.setPixelSize(17);
+    f.setPixelSize(tablestyle::scaledFont(17, m_scale));
     f.setBold(true);
-    const int text = QFontMetrics(f).horizontalAdvance(QStringLiteral("888"));
-    return QSize(text + 20 + 22, 30);
+    return f;
+}
+
+QSize CoinLabel::sizeHint() const
+{
+    const int text = QFontMetrics(numberFont()).horizontalAdvance(QStringLiteral("888"));
+    return QSize(text + tablestyle::scaled(20 + 22, m_scale), tablestyle::scaled(30, m_scale));
 }
 
 void CoinLabel::paintEvent(QPaintEvent *)
@@ -180,16 +195,14 @@ void CoinLabel::paintEvent(QPaintEvent *)
     p.setBrush(QColor(255, 204, 0, 52));
     p.drawRoundedRect(capsule, capsule.height() / 2, capsule.height() / 2);
 
-    QFont f = font();
-    f.setPixelSize(17);
-    f.setBold(true);
-    p.setFont(f);
+    p.setFont(numberFont());
     p.setPen(palette().color(QPalette::WindowText));
     const QString text = QString::number(qRound(m_shown));
-    const qreal coin = 16;
-    const QRectF textRect(10, 0, width() - 10 - coin - 14, height());
+    const qreal coin = 16 * m_scale;
+    const qreal padding = 10 * m_scale;
+    const QRectF textRect(padding, 0, width() - padding - coin - 14 * m_scale, height());
     p.drawText(textRect, Qt::AlignRight | Qt::AlignVCenter, text);
-    cardface::drawCoin(p, QRectF(width() - 10 - coin, (height() - coin) / 2, coin, coin));
+    cardface::drawCoin(p, QRectF(width() - padding - coin, (height() - coin) / 2, coin, coin));
 }
 
 // --------------------------------------------------------------- market ---
@@ -199,16 +212,36 @@ MarketWidget::MarketWidget(GameSession *session, QWidget *parent)
     , m_session(session)
 {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(16, 14, 16, 14);
-    layout->setSpacing(6);
 
-    auto *title = new QLabel(tr("Market"), this);
-    tablestyle::setTitleFont(title, 20);
-    layout->addWidget(title);
+    m_title = new QLabel(tr("Market"), this);
+    layout->addWidget(m_title);
 
     auto *cards = new QWidget(this);
     m_flow = new FlowLayout(cards, 0, 0, 0);
     layout->addWidget(cards);
+    applyScale();
+}
+
+void MarketWidget::setScale(qreal scale)
+{
+    if (!qFuzzyCompare(m_scale, scale)) {
+        m_scale = scale;
+        applyScale();
+    }
+}
+
+void MarketWidget::applyScale()
+{
+    layout()->setContentsMargins(tablestyle::scaled(16, m_scale), tablestyle::scaled(14, m_scale),
+                                 tablestyle::scaled(16, m_scale), tablestyle::scaled(14, m_scale));
+    layout()->setSpacing(tablestyle::scaled(6, m_scale));
+    tablestyle::setTitleFont(m_title, tablestyle::scaledFont(20, m_scale));
+    for (auto it = m_cards.begin(); it != m_cards.end(); ++it) {
+        CardFaceWidget *card = it.value();
+        card->setScale(m_scale);
+        card->parentWidget()->layout()->setContentsMargins(0, 0, 0, tablestyle::scaled(6, m_scale));
+        tablestyle::setCaptionFont(m_left.value(it.key()), m_scale);
+    }
 }
 
 void MarketWidget::rebuild()
@@ -243,6 +276,7 @@ void MarketWidget::rebuild()
         m_cards.insert(info.id, card);
         m_left.insert(info.id, left);
     }
+    applyScale();
     refresh();
 }
 
@@ -278,21 +312,16 @@ PlayerBoardWidget::PlayerBoardWidget(GameSession *session, int player, QWidget *
     , m_player(player)
 {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(6);
 
     // Header.
     auto *header = new QHBoxLayout();
-    header->setSpacing(10);
+    m_header = header;
     m_icon = new QLabel(this);
-    m_icon->setFixedSize(28, 28);
     header->addWidget(m_icon);
     auto *names = new QVBoxLayout();
     names->setSpacing(1);
     m_name = new QLabel(this);
-    tablestyle::setTitleFont(m_name, 15);
     m_caption = new QLabel(this);
-    tablestyle::setCaptionFont(m_caption);
     m_caption->setForegroundRole(QPalette::PlaceholderText);
     names->addWidget(m_name);
     names->addWidget(m_caption);
@@ -321,7 +350,43 @@ PlayerBoardWidget::PlayerBoardWidget(GameSession *session, int player, QWidget *
     layout->addStretch();
 
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+    applyScale();
     refresh();
+}
+
+void PlayerBoardWidget::setScale(qreal scale)
+{
+    if (!qFuzzyCompare(m_scale, scale)) {
+        m_scale = scale;
+        applyScale();
+        if (m_session->isPlaying() && m_player < m_session->players().size()) {
+            refreshHeader();
+        }
+    }
+}
+
+/// The player's icon; its marks need some room.
+int PlayerBoardWidget::iconSize() const
+{
+    return qMax(16, tablestyle::scaled(28, m_scale));
+}
+
+void PlayerBoardWidget::applyScale()
+{
+    const int margin = tablestyle::scaled(12, m_scale);
+    layout()->setContentsMargins(margin, margin, margin, margin);
+    layout()->setSpacing(tablestyle::scaled(6, m_scale));
+    m_header->setSpacing(tablestyle::scaled(10, m_scale));
+    m_icon->setFixedSize(iconSize(), iconSize());
+    tablestyle::setTitleFont(m_name, tablestyle::scaledFont(15, m_scale));
+    tablestyle::setCaptionFont(m_caption, m_scale);
+    m_coins->setScale(m_scale);
+    for (CardFaceWidget *card : std::as_const(m_landmarks)) {
+        card->setScale(m_scale);
+    }
+    for (CardFaceWidget *card : std::as_const(m_establishments)) {
+        card->setScale(m_scale);
+    }
 }
 
 bool PlayerBoardWidget::isActive() const
@@ -369,7 +434,7 @@ void PlayerBoardWidget::refreshHeader()
     m_caption->setText(player.bot ? QStringLiteral("%1 \u00b7 %2").arg(GameSession::botName(*player.bot), landmarks)
                                   : landmarks);
 
-    m_icon->setPixmap(tablestyle::playerIcon(player.isBot(), active, palette(), 28, devicePixelRatioF()));
+    m_icon->setPixmap(tablestyle::playerIcon(player.isBot(), active, palette(), iconSize(), devicePixelRatioF()));
     m_coins->setCoins(m_session->coins(m_player), isVisible());
 }
 
@@ -410,6 +475,7 @@ void PlayerBoardWidget::refreshEstablishments()
             CardFaceWidget *&face = m_establishments[id];
             if (!face) {
                 face = new CardFaceWidget(m_session->card(id), cardface::Style::Compact, m_establishmentArea);
+                face->setScale(m_scale);
             }
             m_flow->addWidget(face);
             face->show();
@@ -417,6 +483,7 @@ void PlayerBoardWidget::refreshEstablishments()
         m_shownOrder = owned;
         m_flow->invalidate();
         updateGeometry();
+        emit cardsChanged();
     }
 
     for (CardId id : owned) {
@@ -665,10 +732,11 @@ void TurnPanel::refresh()
     m_dice->setDice(m_session->dice(), false);
     m_total->setText(m_session->dice().isEmpty() ? QString() : QStringLiteral("= %1").arg(m_session->diceTotal()));
 
-    if (active && active->isBot() && !over) {
-        // A bot's turn: nothing to press, only to watch.
-        m_botText->setText(m_session->isBotThinking() ? tr("%1 is thinking\u2026").arg(active->name)
-                                                      : tr("%1 is making a move\u2026").arg(active->name));
+    if (active && !active->isLocal() && !over) {
+        // A bot's turn, or a person's at another computer: nothing to press, only to watch.
+        m_botText->setText(active->isBot() && m_session->isBotThinking()
+                               ? tr("%1 is thinking\u2026").arg(active->name)
+                               : tr("%1 is making a move\u2026").arg(active->name));
         m_actions->setCurrentIndex(3);
     } else {
         switch (m_session->phase()) {

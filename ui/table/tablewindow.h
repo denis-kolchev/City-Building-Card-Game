@@ -22,6 +22,8 @@ class QGridLayout;
 class QLineEdit;
 class QScrollArea;
 class QStackedWidget;
+class QTimer;
+class QVBoxLayout;
 class RerollDialog;
 class SwapDialog;
 class TurnPanel;
@@ -56,6 +58,11 @@ class GameView : public QWidget
 public:
     explicit GameView(GameSession *session, QWidget *parent = nullptr);
 
+    /// Scales the market and the players' tables so they fit the window
+    /// without scrolling; otherwise they keep their natural size and scroll.
+    void setFitToWindow(bool fit);
+    bool fitsToWindow() const { return m_fitToWindow; }
+
 signals:
     void newGameRequested();
 
@@ -68,10 +75,18 @@ private:
     void refreshDialogs();
     void startFlight(int flightId, int player, CardId card);
     void scrollToActive();
+    /// Picks the largest scale at which the table fits the window.
+    void fitNow();
+    void scheduleFit();
+    void setScale(qreal scale);
+    /// The content's height at the current scale for the width; -1 if it
+    /// does not fit the width at all.
+    int contentHeight(int width) const;
 
     GameSession *m_session;
     QScrollArea *m_scroll;
     QWidget *m_content;
+    QVBoxLayout *m_contentLayout;
     MarketWidget *m_market;
     QGridLayout *m_boardsGrid;
     QVector<PlayerBoardWidget *> m_boards;
@@ -83,6 +98,9 @@ private:
     int m_shownActive = -1;
     /// The turn passed while a bought card was flying: scroll once it lands.
     bool m_scrollAfterFlight = false;
+    bool m_fitToWindow = false;
+    qreal m_scale = 1.0;
+    QTimer *m_fitTimer;
 };
 
 class TableWindow : public QMainWindow

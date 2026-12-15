@@ -119,5 +119,8 @@
   "&Language": "&اللغة",
   "&Game": "&اللعبة",
   "&New Game": "&لعبة جديدة",
-  "&Quit": "&إنهاء"
+  "&Quit": "&إنهاء",
+  "&View": "&عرض",
+  "&Fit Table to Window": "&ملاءمة الطاولة للنافذة",
+  "Scale the market and the players' tables so they fit the window without scrolling.": "تغيير حجم السوق وطاولات اللاعبين لتتسع في النافذة دون تمرير."
 }

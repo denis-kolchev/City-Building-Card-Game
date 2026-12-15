@@ -119,5 +119,8 @@
   "&Language": "&语言",
   "&Game": "&游戏",
   "&New Game": "&新游戏",
-  "&Quit": "&退出"
+  "&Quit": "&退出",
+  "&View": "&视图",
+  "&Fit Table to Window": "&缩放桌面以适应窗口",
+  "Scale the market and the players' tables so they fit the window without scrolling.": "缩放市场和玩家桌面，使其无需滚动即可完整显示在窗口中。"
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct CityBuilderApp: App {
     @State private var model = GameModel()
     @AppStorage("interfaceLanguage") private var interfaceLanguage = Self.systemLanguage
+    @AppStorage(GameView.fitToWindowKey) private var fitTableToWindow = false
 
     private static let supportedLanguages = ["en", "ar", "zh", "fr", "ru", "es"]
     private static var systemLanguage: String {
@@ -20,6 +21,10 @@ struct CityBuilderApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         .commands {
+            // In the View menu.
+            CommandGroup(after: .toolbar) {
+                Toggle(AppLanguage.localized("Fit Table to Window"), isOn: $fitTableToWindow)
+            }
             CommandMenu("Language") {
                 Picker("Language", selection: $interfaceLanguage) {
                     Text("English").tag("en")
