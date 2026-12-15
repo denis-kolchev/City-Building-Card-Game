@@ -59,12 +59,21 @@ final class GameModel {
         let text: String
     }
 
-    /// A card just bought: the table shows it flying from the market to the
-    /// buyer's table and holds the new copy back until it lands.
+    /// A card on its way to a player's table: bought in the market, or
+    /// swapped at the Business Center. The table holds the new copy back until
+    /// it lands, and keeps the place of a card that leaves until it is gone.
     struct Flight: Identifiable, Equatable {
-        let id: Int
+        /// Given by the model when the flight starts.
+        fileprivate(set) var id = 0
+        /// Where the card lands.
         let player: Int
         let card: Card
+        /// The player whose table the card leaves; nil for the market.
+        var from: Int? = nil
+        /// Seconds to wait before it takes off.
+        var delay: Double = 0
+
+        var isSwap: Bool { from != nil }
     }
 
     struct SwapChoice: Hashable {
@@ -90,8 +99,8 @@ final class GameModel {
     private(set) var log: [LogEntry] = []
     /// Why the core refused the last command.
     var notice: String?
-    /// The card on its way to the buyer's table.
-    private(set) var flight: Flight?
+    /// The cards on their way to the players' tables.
+    private(set) var flights: [Flight] = []
     /// Landings on each player's table, by player and card id: the card
     /// bounces when its count grows.
     private(set) var landings: [Int: [Int: Int]] = [:]
@@ -138,7 +147,7 @@ final class GameModel {
         notice = nil
         winner = nil
         rollCount = 0
-        flight = nil
+        flights = []
         landings = [:]
         refresh()
         isPlaying = true
@@ -205,17 +214,26 @@ final class GameModel {
     /// A person may build the card now.
     func canBuy(_ card: Card) -> Bool { isHumanTurn && buyable.contains(card) }
 
-    /// Copies of the card the table shows: the one in flight is not there yet.
+    /// Copies of the card the table shows: the ones in flight are not there yet.
     func shownCount(_ card: Card, of player: Player) -> Int {
-        let count = player.count(card)
-        guard let flight, flight.player == player.id, flight.card == card else { return count }
-        return max(count - 1, 0)
+        let incoming = flights.filter { $0.player == player.id && $0.card == card }.count
+        return max(player.count(card) - incoming, 0)
+    }
+
+    /// The card is leaving the player's table: its place stays until it is gone.
+    func isLeaving(_ card: Card, from player: Int) -> Bool {
+        flights.contains { $0.from == player && $0.card == card }
+    }
+
+    /// The table has a place for the card: it has a copy, or one is leaving.
+    func hasPlace(for card: Card, on player: Player) -> Bool {
+        player.has(card) || isLeaving(card, from: player.id)
     }
 
     /// The flying card reached the table.
     func land(_ landed: Flight) {
-        guard flight == landed else { return }
-        flight = nil
+        guard let index = flights.firstIndex(of: landed) else { return }
+        flights.remove(at: index)
         landings[landed.player, default: [:]][landed.card.id, default: 0] += 1
     }
 
@@ -322,11 +340,18 @@ final class GameModel {
         case .CardsSwapped:
             let taken = Card.all.indices.contains(Int(event.otherCard)) ? Card.all[Int(event.otherCard)].name : ""
             append(.swap, AppLanguage.localized( "\(player) gives \(card) to \(other) for \(taken)"))
+            if Card.all.indices.contains(Int(event.card)), Card.all.indices.contains(Int(event.otherCard)) {
+                // A person's swap dialog closes first: the cards wait for it.
+                let delay = players.indices.contains(Int(event.player)) && !players[Int(event.player)].isBot ? 0.35 : 0
+                addFlight(Flight(player: Int(event.otherPlayer), card: Card.all[Int(event.card)],
+                                 from: Int(event.player), delay: delay))
+                addFlight(Flight(player: Int(event.player), card: Card.all[Int(event.otherCard)],
+                                 from: Int(event.otherPlayer), delay: delay))
+            }
         case .CardBought:
             append(.build, AppLanguage.localized( "\(player) builds \(card) for \(amount) 🪙"))
             if Card.all.indices.contains(Int(event.card)) {
-                flight = Flight(id: nextFlightID, player: Int(event.player), card: Card.all[Int(event.card)])
-                nextFlightID += 1
+                addFlight(Flight(player: Int(event.player), card: Card.all[Int(event.card)]))
             }
         case .BuildStarted:
             break
@@ -365,6 +390,13 @@ final class GameModel {
 
     private func name(_ player: Int32) -> String {
         players.indices.contains(Int(player)) ? players[Int(player)].name : ""
+    }
+
+    private func addFlight(_ flight: Flight) {
+        var flight = flight
+        flight.id = nextFlightID
+        nextFlightID += 1
+        flights.append(flight)
     }
 
     private func append(_ style: LogEntry.Style, _ text: String) {

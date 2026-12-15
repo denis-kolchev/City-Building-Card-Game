@@ -26,6 +26,8 @@ extension GameModel {
             start(names: names, seed: UInt64(attempt))
             for _ in 0..<maxSteps where phase != target.phase {
                 guard playRandomMove(toward: target) else { break }
+                // No table is shown yet: the cards land at once.
+                flights.forEach(land)
             }
             if phase == target.phase { return }
         }

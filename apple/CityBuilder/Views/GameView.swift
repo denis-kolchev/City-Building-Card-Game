@@ -4,7 +4,7 @@ import SwiftUI
 /// the right. Dialogs open for the Radio Tower and the Business Center.
 struct GameView: View {
     @Environment(GameModel.self) private var model
-    /// The turn passed while a bought card was flying: scroll once it lands.
+    /// The turn passed while a card was flying: scroll once it lands.
     @State private var scrollAfterFlight = false
 
     private var columns: [GridItem] {
@@ -35,13 +35,13 @@ struct GameView: View {
                 // new player's table when the turn passes, after the bought
                 // card has landed on the last player's table.
                 .onChange(of: model.activePlayer) { _, active in
-                    if model.flight == nil {
+                    if model.flights.isEmpty {
                         withAnimation { proxy.scrollTo(active, anchor: .bottom) }
                     } else {
                         scrollAfterFlight = true
                     }
                 }
-                .onChange(of: model.flight == nil) { _, landed in
+                .onChange(of: model.flights.isEmpty) { _, landed in
                     guard landed, scrollAfterFlight else { return }
                     scrollAfterFlight = false
                     withAnimation { proxy.scrollTo(model.activePlayer, anchor: .bottom) }

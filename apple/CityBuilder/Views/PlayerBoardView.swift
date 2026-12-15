@@ -37,9 +37,10 @@ struct PlayerBoardView: View {
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 104), spacing: 10)], alignment: .leading, spacing: 12) {
-                ForEach(Card.establishments.filter(player.has)) { card in
-                    // A card bought this turn keeps its place hidden until it
-                    // flies in from the market.
+                ForEach(Card.establishments.filter { model.hasPlace(for: $0, on: player) }) { card in
+                    // A card bought or swapped in keeps its place hidden until
+                    // it flies in; one swapped away keeps its place until it
+                    // has flown off.
                     let shown = model.shownCount(card, of: player)
                     CardView(card: card, style: .compact, count: max(shown, 1), activated: activated(card))
                         .opacity(shown == 0 ? 0 : 1)

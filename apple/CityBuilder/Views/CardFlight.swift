@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Where a card sits on the table, so a bought card can fly between them.
+/// Where a card sits on the table, so a bought or swapped card can fly between them.
 enum CardSpot: Hashable {
     /// The card in the market.
     case market(card: Int)
@@ -25,24 +25,37 @@ extension View {
     }
 }
 
-/// Draws the bought card flying from the market to the buyer's table, over
-/// the view that reports the spots.
+/// Draws the cards flying over the view that reports the spots: a bought one
+/// from the market to the buyer's table, swapped ones between two tables.
 struct CardFlightLayer: View {
     @Environment(GameModel.self) private var model
     let spots: [CardSpot: Anchor<CGRect>]
 
     var body: some View {
         GeometryReader { proxy in
-            if let flight = model.flight {
-                let from = spots[.market(card: flight.card.id)].map { proxy[$0] }
-                let to = spots[.table(player: flight.player, card: flight.card.id)].map { proxy[$0] }
-                    ?? spots[.board(player: flight.player)].map { proxy[$0] }.map(Self.landingRect(on:))
-                FlyingCardRun(flight: flight, from: from, to: to)
-                    .id(flight.id)
+            ForEach(model.flights) { flight in
+                FlyingCardRun(flight: flight, from: from(flight, in: proxy), to: to(flight, in: proxy))
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func from(_ flight: GameModel.Flight, in proxy: GeometryProxy) -> CGRect? {
+        guard let player = flight.from else {
+            return spots[.market(card: flight.card.id)].map { proxy[$0] }
+        }
+        return rect(of: flight.card, on: player, in: proxy)
+    }
+
+    private func to(_ flight: GameModel.Flight, in proxy: GeometryProxy) -> CGRect? {
+        rect(of: flight.card, on: flight.player, in: proxy)
+    }
+
+    /// The card's place on the table, or the middle of the table if it has none.
+    private func rect(of card: Card, on player: Int, in proxy: GeometryProxy) -> CGRect? {
+        spots[.table(player: player, card: card.id)].map { proxy[$0] }
+            ?? spots[.board(player: player)].map { proxy[$0] }.map(Self.landingRect(on:))
     }
 
     /// A compact card's place in the middle of a table.
@@ -65,7 +78,7 @@ private struct FlyingCardRun: View {
         ZStack {
             // A landmark is built on the buyer's own table: nothing to fly.
             if let from, let to, !reduceMotion {
-                FlyingCard(card: flight.card, from: from, to: to, progress: progress)
+                FlyingCard(card: flight.card, from: from, to: to, isSwap: flight.isSwap, progress: progress)
             }
         }
         .onAppear {
@@ -73,7 +86,8 @@ private struct FlyingCardRun: View {
                 model.land(flight)
                 return
             }
-            withAnimation(.timingCurve(0.45, 0, 0.25, 1, duration: 0.75)) {
+            let duration = flight.isSwap ? 0.9 : 0.75
+            withAnimation(.timingCurve(0.45, 0, 0.25, 1, duration: duration).delay(flight.delay)) {
                 progress = 1
             } completion: {
                 model.land(flight)
@@ -82,12 +96,14 @@ private struct FlyingCardRun: View {
     }
 }
 
-/// The card along its path: it lifts off the market in an arc, turns a little
-/// and shrinks from the market's full face to the table's compact one.
+/// The card along its path: it lifts off in an arc and turns a little. From
+/// the market it shrinks from the full face to the table's compact one; in a
+/// swap it keeps the compact face and the two cards pass on opposite sides.
 private struct FlyingCard: View, Animatable {
     let card: Card
     let from: CGRect
     let to: CGRect
+    let isSwap: Bool
     var progress: Double
 
     var animatableData: Double {
@@ -103,7 +119,7 @@ private struct FlyingCard: View, Animatable {
         let lift = sin(.pi * t)
         let size = CGSize(width: lerp(from.width, to.width, t), height: lerp(from.height, to.height, t))
         // The full face gives way to the compact one in the middle of the flight.
-        let compact = smoothstep(0.25, 0.75, t)
+        let compact = isSwap ? 1 : smoothstep(0.25, 0.75, t)
 
         ZStack {
             CardView(card: card)
@@ -120,16 +136,30 @@ private struct FlyingCard: View, Animatable {
         .position(point(at: t))
     }
 
-    /// A quadratic curve that rises above both ends.
+    /// A quadratic curve: from the market it rises above both ends; in a swap
+    /// it bows to one side of the straight line, so the two cards do not meet.
     private func point(at t: Double) -> CGPoint {
         let start = CGPoint(x: from.midX, y: from.midY)
         let end = CGPoint(x: to.midX, y: to.midY)
-        let control = CGPoint(x: (start.x + end.x) / 2, y: min(start.y, end.y) - 90)
+        let control = isSwap ? sideControl(start, end)
+                             : CGPoint(x: (start.x + end.x) / 2, y: min(start.y, end.y) - 90)
         let u = 1 - t
         return CGPoint(
             x: u * u * start.x + 2 * u * t * control.x + t * t * end.x,
             y: u * u * start.y + 2 * u * t * control.y + t * t * end.y
         )
+    }
+
+    /// A point beside the middle of the line, on the same hand of the way every
+    /// card goes: the two cards of a swap go opposite ways, so they pass on
+    /// opposite sides. A short line still gets a wide bow.
+    private func sideControl(_ start: CGPoint, _ end: CGPoint) -> CGPoint {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        let length = max(hypot(dx, dy), 1)
+        let offset = max(110, length * 0.35)
+        return CGPoint(x: (start.x + end.x) / 2 - dy / length * offset,
+                       y: (start.y + end.y) / 2 + dx / length * offset)
     }
 
     private func fit(_ natural: CGSize, in size: CGSize) -> CGFloat {
@@ -146,7 +176,7 @@ private struct FlyingCard: View, Animatable {
     }
 }
 
-/// A short bounce when a bought card lands on the table.
+/// A short bounce when a bought or swapped card lands on the table.
 struct LandingBounce: ViewModifier {
     let trigger: Int
 

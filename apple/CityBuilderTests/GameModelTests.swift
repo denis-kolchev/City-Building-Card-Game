@@ -55,7 +55,8 @@ struct GameModelTests {
 
         model.buy(wheat)
 
-        let flight = try #require(model.flight)
+        let flight = try #require(model.flights.first)
+        #expect(model.flights.count == 1 && flight.from == nil)
         #expect(flight.player == buyer && flight.card == wheat)
         #expect(model.players[buyer].count(wheat) == 2)
         #expect(model.shownCount(wheat, of: model.players[buyer]) == 1)
@@ -63,9 +64,84 @@ struct GameModelTests {
 
         model.land(flight)
 
-        #expect(model.flight == nil)
+        #expect(model.flights.isEmpty)
         #expect(model.shownCount(wheat, of: model.players[buyer]) == 2)
         #expect(model.landingCount(wheat, of: buyer) == 1)
+    }
+
+    /// A Business Center swap sends the two cards past each other: each table
+    /// keeps the place of the card that leaves and holds back the one that
+    /// comes, until they land.
+    @Test func swappedCardsFlyBetweenTables() throws {
+        let model = GameModel()
+        model.start(names: ["A", "B", "C"], seed: 5)
+        var rng = SplitMix(seed: 5)
+
+        var steps = 0
+        var swapped = false
+        while !swapped && model.phase != .gameOver && steps < 20_000 {
+            steps += 1
+            model.flights.forEach(model.land)
+            switch model.phase {
+            case .roll:
+                model.rollDice(model.canRollTwo && rng.next() % 2 == 0 ? 2 : 1)
+            case .rerollDecision:
+                model.keepRoll()
+            case .businessSwap:
+                // A swap of two different cards, so each table has one coming and one leaving.
+                guard let choice = model.swapChoices.first(where: { $0.give != $0.take }) else {
+                    model.declineSwap()
+                    continue
+                }
+                let giver = model.activePlayer
+                let gave = model.players[giver].count(choice.give)
+                let had = model.players[choice.opponent].count(choice.take)
+                let takenLandings = model.landingCount(choice.take, of: giver)
+                let givenLandings = model.landingCount(choice.give, of: choice.opponent)
+
+                model.swap(choice)
+                swapped = true
+
+                #expect(model.flights.count == 2)
+                let out = try #require(model.flights.first { $0.card == choice.give })
+                let back = try #require(model.flights.first { $0.card == choice.take })
+                #expect(out.from == giver && out.player == choice.opponent)
+                #expect(back.from == choice.opponent && back.player == giver)
+
+                let giverNow = model.players[giver]
+                let opponentNow = model.players[choice.opponent]
+                #expect(giverNow.count(choice.give) == gave - 1)
+                #expect(model.hasPlace(for: choice.give, on: giverNow))
+                #expect(model.shownCount(choice.take, of: giverNow) == giverNow.count(choice.take) - 1)
+                #expect(opponentNow.count(choice.take) == had - 1)
+                #expect(model.hasPlace(for: choice.take, on: opponentNow))
+                #expect(model.shownCount(choice.give, of: opponentNow) == opponentNow.count(choice.give) - 1)
+
+                model.land(out)
+                model.land(back)
+
+                #expect(model.flights.isEmpty)
+                #expect(model.hasPlace(for: choice.give, on: model.players[giver]) == model.players[giver].has(choice.give))
+                #expect(model.landingCount(choice.take, of: giver) == takenLandings + 1)
+                #expect(model.landingCount(choice.give, of: choice.opponent) == givenLandings + 1)
+            case .build:
+                // Business Center first, then landmarks, then a random card.
+                let center = Card.all.first { $0.key == "BusinessCenter" }!
+                if model.canBuy(center) {
+                    model.buy(center)
+                } else if let landmark = Card.landmarks.first(where: model.canBuy) {
+                    model.buy(landmark)
+                } else if let card = model.buyable.randomElement(using: &rng) {
+                    model.buy(card)
+                } else {
+                    model.pass()
+                }
+            case .gameOver:
+                break
+            }
+        }
+
+        #expect(swapped)
     }
 
     /// Bots alone play a game to the end, with no rejected moves.
