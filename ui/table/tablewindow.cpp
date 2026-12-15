@@ -1,4 +1,5 @@
 #include "tablewindow.h"
+#include "../languagemanager.h"
 
 #include "../../carddataconfigreader.h"
 #include "cardflight.h"
@@ -7,15 +8,19 @@
 #include "tablewidgets.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenuBar>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPropertyAnimation>
 #include <QPushButton>
@@ -450,6 +455,24 @@ TableWindow::TableWindow(QWidget *parent)
     QAction *quit = game->addAction(tr("&Quit"), qApp, &QApplication::quit);
     quit->setShortcut(QKeySequence::Quit);
     quit->setMenuRole(QAction::QuitRole);
+
+    QMenu *language = menuBar()->addMenu(tr("&Language"));
+    auto *group = new QActionGroup(language);
+    group->setExclusive(true);
+    for (const QString& locale : LanguageManager::languages()) {
+        QAction *action = language->addAction(LanguageManager::displayName(locale));
+        action->setCheckable(true);
+        action->setChecked(LanguageManager::currentLanguage() == locale);
+        action->setData(locale);
+        group->addAction(action);
+    }
+    connect(group, &QActionGroup::triggered, this, [](QAction *action) {
+        if (LanguageManager::setLanguage(action->data().toString())) {
+            QMessageBox::information(qApp->activeWindow(),
+                                     QCoreApplication::translate("TableWindow", "Language"),
+                                     QCoreApplication::translate("TableWindow", "Restart the app to apply the selected language."));
+        }
+    });
 
     setWindowTitle(tr("City Builder"));
     setMinimumSize(1000, 680);

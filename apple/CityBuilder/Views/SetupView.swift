@@ -31,11 +31,11 @@ struct SetupView: View {
                 ForEach(0..<playerCount, id: \.self) { index in
                     HStack {
                         TextField(
-                            String(localized: "Name of player \(index + 1)"),
+                            AppLanguage.localized( "Name of player \(index + 1)"),
                             text: $names[index],
                             prompt: Text(GameModel.defaultName(index))
                         )
-                        Picker(String(localized: "Who plays for player \(index + 1)"), selection: $bots[index]) {
+                        Picker(AppLanguage.localized( "Who plays for player \(index + 1)"), selection: $bots[index]) {
                             Label("Human", systemImage: "person.fill").tag(GameModel.BotLevel?.none)
                             Divider()
                             ForEach(GameModel.BotLevel.allCases, id: \.self) { level in

@@ -19,7 +19,7 @@ The app needs macOS 14.
 | `CoreBridge/` | `CBCGBridge.h`: a narrow C++ facade over `cbcg::Game` for Swift. Plain methods, flat `Event` structs, cards as ints. Nothing from `core/include` crosses into Swift. |
 | `CityBuilder/Model/` | `Card` (card data from the core) and `GameModel`, the `@Observable` model that sends commands and refreshes its state after each command's events. |
 | `CityBuilder/Views/` | Setup, the table (market, players' tables, dice, event log), the Radio Tower and Business Center dialogs, the victory screen. |
-| `CityBuilder/Localizable.xcstrings` | English and Russian. Card names and descriptions live here, under `card.<key>.name` and `card.<key>.description`. |
+| `CityBuilder/Localizable.xcstrings` | English, Arabic, Chinese, French, Russian, and Spanish. Card names and descriptions live here, under `card.<key>.name` and `card.<key>.description`. |
 | `CityBuilderTests/` | Model tests, including whole 2, 3 and 4 player games. |
 
 The Xcode project has three targets: `CBCGCore` (a static library built from `core/src` and `CoreBridge/src`), the `CityBuilder` app with C++ interop on, and `CityBuilderTests`.
@@ -55,4 +55,4 @@ Debug builds can play random moves until a dialog opens, to check it quickly:
 open CityBuilder.app --args -autoplay swap     # or reroll, or win
 ```
 
-Add `-AppleLanguages '(ru)'` to see the Russian texts.
+The app follows the macOS interface language on first launch. Choose a language from the **Language** menu to change it later. The selection is saved for this app.

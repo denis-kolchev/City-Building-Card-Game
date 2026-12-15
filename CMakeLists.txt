@@ -89,6 +89,8 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         ui/table/tablewidgets.h ui/table/tablewidgets.cpp
         ui/table/tabledialogs.h ui/table/tabledialogs.cpp
         ui/table/tablewindow.h ui/table/tablewindow.cpp
+        ui/languagemanager.h ui/languagemanager.cpp
+        translations/translations.qrc
     )
 
     # Make CardsDataConfig.ini visible in IDEs under "Configuration Files"

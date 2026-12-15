@@ -1,4 +1,5 @@
 #include "gameapplicationbuilder.h"
+#include "ui/languagemanager.h"
 #include "ui/cardview.h"
 #include "ui/democardstackwidget.h"
 #include "ui/gamesceneboardwidget.h"
@@ -160,6 +161,8 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("City Builder"));
+    QApplication::setOrganizationName(QStringLiteral("CityBuildingCardGame"));
+    LanguageManager::setLanguage(LanguageManager::currentLanguage());
 
     int offlinePlayers = 4;
     bool useStartMenu = false;

@@ -52,8 +52,8 @@ struct TurnPanel: View {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text(model.isBotThinking
-                     ? String(localized: "\(active.name) is thinking…")
-                     : String(localized: "\(active.name) is making a move…"))
+                     ? AppLanguage.localized( "\(active.name) is thinking…")
+                     : AppLanguage.localized( "\(active.name) is making a move…"))
                     .foregroundStyle(.secondary)
             }
         } else {
@@ -100,8 +100,8 @@ struct TurnPanel: View {
         case .build:
             VStack(alignment: .leading, spacing: 8) {
                 Text(model.buyable.isEmpty
-                     ? String(localized: "Not enough coins to build anything.")
-                     : String(localized: "Click a card in the market or a landmark on your table to build it."))
+                     ? AppLanguage.localized( "Not enough coins to build anything.")
+                     : AppLanguage.localized( "Click a card in the market or a landmark on your table to build it."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

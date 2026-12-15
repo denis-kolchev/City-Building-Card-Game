@@ -5,6 +5,34 @@ import SwiftUI
 /// The core's bridge namespace, cbcg::bridge.
 typealias Core = cbcg.bridge
 
+nonisolated enum AppLanguage {
+    static let supported = ["en", "ar", "zh", "fr", "ru", "es"]
+
+    static var identifier: String {
+        let saved = UserDefaults.standard.string(forKey: "interfaceLanguage")
+        let system = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "en"
+        return saved ?? (supported.contains(system) ? system : "en")
+    }
+
+    static var locale: Locale { Locale(identifier: identifier) }
+
+    /// The .lproj bundle of the selected language. `String(localized:locale:)`
+    /// uses `locale` only for formatting and picks the translation from the
+    /// system language, so the lookup has to go to this bundle instead.
+    static var bundle: Bundle {
+        let language = identifier
+        if let path = Bundle.main.path(forResource: language, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        return .main
+    }
+
+    static func localized(_ value: String.LocalizationValue) -> String {
+        String(localized: value, bundle: bundle, locale: locale)
+    }
+}
+
 /// A card of the base game. Numbers come from the core; the name and the
 /// description come from the String Catalog, under "card.<key>.name" and
 /// "card.<key>.description".
@@ -64,15 +92,15 @@ struct Card: Identifiable, Hashable, Sendable {
     /// When the card pays, for the card face.
     var whenText: String {
         switch color {
-        case .Blue: String(localized: "Anyone's turn")
-        case .Green, .Purple: String(localized: "Your turn")
-        case .Red: String(localized: "Others' turns")
-        default: String(localized: "Landmark")
+        case .Blue: AppLanguage.localized("Anyone's turn")
+        case .Green, .Purple: AppLanguage.localized("Your turn")
+        case .Red: AppLanguage.localized("Others' turns")
+        default: AppLanguage.localized("Landmark")
         }
     }
 
-    /// Looks a key up at run time; String(localized:) only takes literals.
+    /// Resolves the card's catalog key using the language selected in Settings.
     private static func localized(_ key: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+        AppLanguage.localized(String.LocalizationValue(key))
     }
 }

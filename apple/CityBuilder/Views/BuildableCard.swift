@@ -45,7 +45,7 @@ struct BuildableCard: View {
                     Button("Cancel", role: .cancel) { confirming = false }
                         .keyboardShortcut(.cancelAction)
                     Spacer()
-                    Button(String(localized: "Build for \(card.price) 🪙")) {
+                    Button(AppLanguage.localized("Build for \(card.price) 🪙")) {
                         confirming = false
                         model.buy(card)
                     }

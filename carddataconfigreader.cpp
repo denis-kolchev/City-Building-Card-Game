@@ -74,9 +74,12 @@ CardCatalog CardDataConfigReader::readCatalog() const
     CardCatalog catalog;
     for (const cbcg::CardInfo& info : cbcg::kCards) {
         const auto data = sections.value(cbcg::index(info.id));
-        const QString title = data.value("title", QString("Card %1").arg(cbcg::index(info.id)));
+        const QString title = QCoreApplication::translate(
+            "Cards", data.value("title", QString("Card %1").arg(cbcg::index(info.id))).toUtf8().constData());
+        const QString description = QCoreApplication::translate(
+            "Cards", data.value("description").toUtf8().constData());
         catalog.insert(info.id, std::make_shared<Card>(title,
-                                                       data.value("description"),
+                                                       description,
                                                        data.value("image"),
                                                        displayActivationValues(info.id),
                                                        displayCardType(info.id),

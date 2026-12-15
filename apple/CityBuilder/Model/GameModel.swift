@@ -13,9 +13,9 @@ final class GameModel {
 
         var name: String {
             switch self {
-            case .easy: String(localized: "Easy Bot")
-            case .normal: String(localized: "Normal Bot")
-            case .hard: String(localized: "Hard Bot")
+            case .easy: AppLanguage.localized( "Easy Bot")
+            case .normal: AppLanguage.localized( "Normal Bot")
+            case .hard: AppLanguage.localized( "Hard Bot")
             }
         }
     }
@@ -143,7 +143,7 @@ final class GameModel {
         refresh()
         isPlaying = true
         if let active {
-            append(.turn, String(localized: "\(active.name)'s turn"))
+            append(.turn, AppLanguage.localized( "\(active.name)'s turn"))
         }
         scheduleBotMove()
     }
@@ -157,7 +157,7 @@ final class GameModel {
     }
 
     static func defaultName(_ index: Int) -> String {
-        String(localized: "Player \(index + 1)")
+        AppLanguage.localized( "Player \(index + 1)")
     }
 
     // --------------------------------------------------------- commands ---
@@ -166,7 +166,7 @@ final class GameModel {
 
     func keepRoll() {
         if let active, phase == .rerollDecision {
-            append(.dice, String(localized: "\(active.name) keeps the roll"))
+            append(.dice, AppLanguage.localized( "\(active.name) keeps the roll"))
         }
         run { $0.keepRoll() }
     }
@@ -183,7 +183,7 @@ final class GameModel {
     /// Radio Tower: back to the roll, where a bot picks the dice again.
     private func rerollOnly() {
         if let active, phase == .rerollDecision {
-            append(.dice, String(localized: "\(active.name) rolls again"))
+            append(.dice, AppLanguage.localized( "\(active.name) rolls again"))
         }
         run { $0.reroll() }
     }
@@ -193,7 +193,7 @@ final class GameModel {
 
     func pass() {
         if let active, phase == .build {
-            append(.build, String(localized: "\(active.name) builds nothing"))
+            append(.build, AppLanguage.localized( "\(active.name) builds nothing"))
         }
         run { $0.pass() }
     }
@@ -304,26 +304,26 @@ final class GameModel {
         case .DiceRolled:
             rollCount += 1
             if event.die2 == 0 {
-                append(.dice, String(localized: "\(player) rolls \(Int(event.die1))"))
+                append(.dice, AppLanguage.localized( "\(player) rolls \(Int(event.die1))"))
             } else {
                 let total = Int(event.die1 + event.die2)
-                append(.dice, String(localized: "\(player) rolls \(Int(event.die1)) + \(Int(event.die2)) = \(total)"))
+                append(.dice, AppLanguage.localized( "\(player) rolls \(Int(event.die1)) + \(Int(event.die2)) = \(total)"))
             }
         case .RerollOffered:
-            append(.dice, String(localized: "\(player) may reroll (Radio Tower)"))
+            append(.dice, AppLanguage.localized( "\(player) may reroll (Radio Tower)"))
         case .CoinsEarned:
             if amount > 0 {
-                append(.income, String(localized: "\(player) gets \(amount) 🪙 from \(card)"))
+                append(.income, AppLanguage.localized( "\(player) gets \(amount) 🪙 from \(card)"))
             }
         case .CoinsPaid:
-            append(.payment, String(localized: "\(player) pays \(other) \(amount) 🪙 for \(card)"))
+            append(.payment, AppLanguage.localized( "\(player) pays \(other) \(amount) 🪙 for \(card)"))
         case .SwapOffered:
-            append(.swap, String(localized: "\(player) may swap establishments (Business Center)"))
+            append(.swap, AppLanguage.localized( "\(player) may swap establishments (Business Center)"))
         case .CardsSwapped:
             let taken = Card.all.indices.contains(Int(event.otherCard)) ? Card.all[Int(event.otherCard)].name : ""
-            append(.swap, String(localized: "\(player) gives \(card) to \(other) for \(taken)"))
+            append(.swap, AppLanguage.localized( "\(player) gives \(card) to \(other) for \(taken)"))
         case .CardBought:
-            append(.build, String(localized: "\(player) builds \(card) for \(amount) 🪙"))
+            append(.build, AppLanguage.localized( "\(player) builds \(card) for \(amount) 🪙"))
             if Card.all.indices.contains(Int(event.card)) {
                 flight = Flight(id: nextFlightID, player: Int(event.player), card: Card.all[Int(event.card)])
                 nextFlightID += 1
@@ -332,13 +332,13 @@ final class GameModel {
             break
         case .TurnStarted:
             if event.extraTurn {
-                append(.turn, String(localized: "\(player) takes another turn (Amusement Park)"))
+                append(.turn, AppLanguage.localized( "\(player) takes another turn (Amusement Park)"))
             } else {
-                append(.turn, String(localized: "\(player)'s turn"))
+                append(.turn, AppLanguage.localized( "\(player)'s turn"))
             }
         case .GameWon:
             winner = Int(event.player)
-            append(.win, String(localized: "\(player) wins!"))
+            append(.win, AppLanguage.localized( "\(player) wins!"))
         case .Rejected:
             let text = Self.text(for: event.reason)
             notice = text
@@ -350,16 +350,16 @@ final class GameModel {
 
     private static func text(for reason: Core.RejectReason) -> String {
         switch reason {
-        case .WrongPhase: String(localized: "This action is not available now.")
-        case .GameOver: String(localized: "The game is over.")
-        case .InvalidDiceCount: String(localized: "Roll 1 or 2 dice.")
-        case .NeedsRailwayStation: String(localized: "You need the Railway Station to roll 2 dice.")
-        case .UnknownCard: String(localized: "There is no such card.")
-        case .SoldOut: String(localized: "There are no copies of this card left.")
-        case .AlreadyOwned: String(localized: "You can own only one copy of this card.")
-        case .NotEnoughCoins: String(localized: "This card is too expensive.")
-        case .InvalidSwap: String(localized: "These cards cannot be swapped.")
-        @unknown default: String(localized: "This action is not available now.")
+        case .WrongPhase: AppLanguage.localized( "This action is not available now.")
+        case .GameOver: AppLanguage.localized( "The game is over.")
+        case .InvalidDiceCount: AppLanguage.localized( "Roll 1 or 2 dice.")
+        case .NeedsRailwayStation: AppLanguage.localized( "You need the Railway Station to roll 2 dice.")
+        case .UnknownCard: AppLanguage.localized( "There is no such card.")
+        case .SoldOut: AppLanguage.localized( "There are no copies of this card left.")
+        case .AlreadyOwned: AppLanguage.localized( "You can own only one copy of this card.")
+        case .NotEnoughCoins: AppLanguage.localized( "This card is too expensive.")
+        case .InvalidSwap: AppLanguage.localized( "These cards cannot be swapped.")
+        @unknown default: AppLanguage.localized( "This action is not available now.")
         }
     }
 
