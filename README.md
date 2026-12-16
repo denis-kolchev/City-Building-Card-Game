@@ -1,256 +1,199 @@
-# City Building Card Game
-Welcome to city-building card game! This project is inspired by the popular board game
-Machi Koro.
+# City Builder
 
-**Read in:** [English](#) | [Русский (Russian)](README.ru.md)
+**Build all four landmarks before the other mayors do.**
 
-## Table of Contents
-- [About Machi Koro](#about-machi-koro)
-- [Download Latest Release](#download-latest-release)
+City Builder is a fast card game about growing a small town. Roll the dice, collect
+income from your buildings, buy new ones and race your rivals to finish four landmarks.
+Play with friends on one computer, against bots, or over the local network.
+
+The game is inspired by the board game *Machi Koro*.
+
+**Read in:** English | [Русский](README.ru.md)
+
+![The game table](documents/table.png)
+
+## Contents
+
 - [Features](#features)
-- [Gameplay Description](#gameplay-description)
-  - [Start Menu (Offline)](#start-menu-offline-mode---choose-number-of-players)
-  - [Network Game](#network-game-in-a-local-network)
-  - [Income State](#income-state)
-  - [Build State](#build-state)
-  - [New Player's Card Stack](#new-players-card-stack)
-  - [Switch Player](#switch-to-another-player)
-  - [Win Condition](#unlock-landmark-to-win)
-- [Gameplay Rules](#gameplay-rules)
-  - [Preparation](#prepation-to-the-game)
-  - [Winning](#winning)
-  - [Turn Structure](#turn-structure)
-    - [Roll Dice](#1-roll-the-dice)
-    - [Collect Income](#2-collect-income)
-    - [Build Phase](#3build)
-  - [Payments](#payments-between-players)
-  - [Activation Order](#sequence-of-build-activations)
-  - [Multiple Payments](#multiple-payments)
-  - [Card Effects](#explanation-of-the-effects-of-the-card)
-
-## About Machi Koro
-Machi Koro is a fast-paced, card-based city-building game. For more information, check out
-the [Machi Koro Wikipedia page](https://en.wikipedia.org/wiki/Machi_Koro).
-
-## Download Latest Release
-[2025-04-08 Release for Windows](https://gitlab.com/denis-kolchev/City-Building-Card-Game/-/raw/main/release/Machi%20Koro%20Inspired.rar?ref_type=heads&inline=false)
-
-
-[2025-04-10 Release for MacOS](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/release/Machi%20Koro%20Inspired.dmg?ref_type=heads&inline=false)
+- [Download](#download)
+- [Quick start](#quick-start)
+- [How to play](#how-to-play)
+- [The cards](#the-cards)
+- [Playing over the network](#playing-over-the-network)
+- [Building from source](#building-from-source)
 
 ## Features
 
-- Interactive UI made with Qt 6.8 framework and C++17.
-- Network game in a local network; the games are found without typing an address
-- Computer players of three levels in the Mac app (see [apple/README.md](apple/README.md))
+- **2 to 4 players** at one table: people, bots or players on other computers, in any mix.
+- **Computer players** of three levels: Easy, Normal and Hard.
+- **Network game** in the local network. Games are found automatically, no address to type.
+  If a player drops out, a bot takes their seat until they reconnect.
+- **Windows, Linux and macOS** play together at the same table.
+- **Six languages:** English, Russian, Spanish, French, Chinese and Arabic.
+- An **event log** that shows every roll, payment and purchase.
+- **Fit Table to Window** (View menu) scales the whole table to your screen, no scrolling.
 
-## Gameplay Description
-### Start Menu (Offline mode) - Choose Number of Players
-![Start Menu](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/start_menu.jpg)
+## Download
 
-* Select offline mode if you want to play from one device, controlling the moves of all players;
-* To start - click on Start Offline Game.
+Ready-made builds are in the [`release`](release) folder:
 
-### Network Game in a Local Network
-* The host makes one or more seats a "Network Player" and starts the game: the
-  table opens and waits for the others;
-* The others choose "Join a Network Game…": the games in the local network show
-  up by themselves, so a click on "Join" is enough. A game in another network
-  is joined by its address and port, which the host's table shows;
-* The host starts the game once every seat is taken;
-* A player who loses the connection keeps the seat: a bot plays for them until
-  they come back;
-* The Mac app and the Qt app on Windows and Linux play at the same table.
+- **Windows:** [Machi Koro Inspired.rar](release/Machi%20Koro%20Inspired.rar): unpack it and run the game.
+- **macOS:** [Machi Koro Inspired.dmg](release/Machi%20Koro%20Inspired.dmg): open it and drag the app to Applications.
 
-The table listens on TCP port 47820 and answers the search on UDP port 47821.
-When the table opens, the game checks the firewall and tells the host what to
-allow: Windows asks once whether the game may use the network (allow it on
-private networks); on Linux, ufw and firewalld need the two ports opened.
+To get the newest version, [build it from source](#building-from-source).
 
-### Income State
-![Income State](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/income_state.jpg)
+## Quick start
 
-* Press the button "roll 1 dice" or "roll 2 dice" (if you own a Train Station);
-* Wait for update for "Dice Result" label;
-* If the dice rolls the number shown on the top of the card, the card is activated and players receive income;
-* It leads to update of "Coins" label.
+![Setup screen](documents/setup.png)
 
-### Build State
-![Build State](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/build_state.jpg)
+1. Choose the number of players: **2**, **3** or **4**.
+2. Type a name for each player and choose who plays the seat:
+   - **Human**: a person at this computer;
+   - **Easy / Normal / Hard Bot**: a computer player;
+   - **Network Player**: a person at another computer (see [network game](#playing-over-the-network)).
+3. Press **Start Game**.
 
-* Check the card price in the lower left corner of the card;
-* If you have enough coins:
-* Select a card from the bank (on the left side of the screen);
-* Or select a landmark (on the upper right side of the screen);
-* Or click the "skip" button;
-* Do it one more time, if the dice rolled a double and you own an amusement park.
+To join someone else's game, press **Join a Network Game…** instead.
 
-### New Player's Card Stack
-![New Player's Card Stack](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/display_new_card.jpg)
+## How to play
 
-* Each purchased card is moved to the player's building inventory, reducing the coin balance;
-* After buying or skipping a turn, the turn immediately passes to the next player.
+### Goal
 
-### Switch to Another Player
-![Switch to Another Player](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/go_to_next.jpg)
+Each player starts with a **Wheat Field**, a **Bakery** and **3 coins**. The first player to
+build all four landmarks wins:
 
-* The new active player is displayed on top of the right tab with a green dot;
-* The player's tab with a green dot always has active buttons to press, the rest are inactive buttons;
-* Any player can at any time select another player's section to view his cards according to the game conditions.
+| Landmark | Cost | Effect |
+| --- | --- | --- |
+| Railway Station | 4 | You may roll 2 dice instead of 1. |
+| Shopping Mall | 10 | Your cafés and shops bring 1 more coin each. |
+| Amusement Park | 16 | Roll a double and you get another turn. |
+| Radio Tower | 22 | Once a turn you may reroll the dice. |
 
-### Unlock Landmark to Win
-![Unlock Landmark to Win](https://gitlab.com/Den-One/city-building-card-game/-/raw/main/documents/unlock_landmark.jpg)
+### A turn
 
-* The main goal of the game is to buy all the attractions;
-* If you have enough coins to buy, buy the landmark; 
-* The purchased landmark is displayed in gold.
+The player whose name is shown under **Turn** on the right is the active player.
 
-## Gameplay Rules
-### Welcome to the game!
-You are about to step into the role of a small-town mayor and transform your town into 
-the most prosperous in the region. Build cafes and shops, establish industries, and 
-boost your city's revenue. But beware—rival mayors are always on the move, dreaming of 
-creating the greatest city on earth. You’ll find yourself in a fierce competition, and 
-the winner will be the first to adorn their streets with iconic landmarks.
+1. **Roll.** Press **Roll 1 Die**. With the Railway Station you may press **Roll 2 Dice**;
+   then the sum counts.
+2. **Collect income.** Every card whose number matches the roll works, for all players,
+   not only the one who rolled. Coins move automatically; the **Events** list on the right
+   shows who got what and why.
+3. **Build.** Buy **one** card from the **Market** or one of your landmarks, if you have the
+   coins. Or skip. The price is in the lower right corner of each card.
 
-**Important Note**: The expansions **"Machi Koro Plus"** and **"Machi Koro Sharp"** 
-add complexity and extend the gameplay. If this is your first time playing, we recommend 
-starting with the base version of the game. Once you’re comfortable, 
-feel free to incorporate the expansion cards for a more challenging experience.
+Then the turn passes to the next player.
 
-### Prepation to the game
-For your first few games, it’s recommended to play without the expansion cards 
-(PLUS and SHARP). You can also remove promo cards if desired. To do this, check the 
-label in the bottom right corner of the cards.
+![Late game: landmarks lit up, cards stacked](documents/late_game.png)
 
-1. Starting Setup:
-    * Each player receives 2 starting enterprise cards (Wheat Field and Bakery) and 
-    places them face-up in front of themselves.
-    * Each player also gets 4 landmark cards (Amusement Park, Train Station, Radio Tower, 
-    and Shopping Mall) and places them face-down in front of themselves.
-    * Remove any unused starting cards from the game.
-2. Initial Coins:
-    * Give each player 3 coins with a value of 1. The remaining coins form the bank.
-3. Setting Up the Market:
-    * Organize the enterprise cards by type and arrange them on the table in the order 
-    of their activation.
-4. Choosing the First Player:
-    * Decide who goes first by rolling a die, drawing lots, or choosing the person who 
-    recently traveled.
+Grey landmarks are not built yet; built ones turn colorful. Several copies of a card stack
+up and show **×2**, **×3**… on the corner: each copy pays separately. The number under a
+market card says how many are left.
 
-This setup ensures a smooth introduction to the game, allowing players to focus on 
-mastering the basics before diving into more complex expansions.
+### Who pays first
+
+When one roll activates several kinds of cards, they work in this order:
+
+1. **Red** cards: the roller pays their owners.
+2. **Blue** and **green** cards: income from the bank.
+3. **Purple** cards: the roller takes coins from other players.
+
+A player who cannot pay in full pays what they have; the bank does not cover the rest.
+If several players are owed, they are paid in reverse turn order.
 
 ### Winning
-The game ends as soon as one player successfully builds all of their landmarks. 
-That player is declared the winner and takes the title of the most successful mayor!
 
-### Turn Structure
-A player’s turn consists of three phases, and play proceeds clockwise:
+When someone finishes their fourth landmark, the game ends and shows the final score.
+Choose **Play Again** for a rematch with the same players or **New Game** to set up a new one.
 
-1. Roll The Dice
-2. Collect Income
-3. Build
+![Victory screen](documents/victory.png)
 
-The player taking their turn is referred to as the active player.
+## The cards
 
-### 1. Roll The Dice
-During this phase, the active player rolls **1 die**. If they have built the 
-**Train Station**, they can choose to roll **1 or 2 dice**. When rolling two dice, 
-the results are added together, and only the total sum is used for activation.
+Each card shows the **dice number** on top, **when it works** at the bottom left, and its
+**price** at the bottom right.
 
-### 2. Collect Income
-In this phase, **all players** (not just the active player!) can earn income 
-from their enterprises that match the dice roll. Each enterprise has an activation 
-number. If the dice result matches this number, the enterprise’s effect is triggered 
-immediately.
+| Color | Works on | Kind |
+| --- | --- | --- |
+| 🔵 Blue | Anyone's turn | Primary industry: income from the bank |
+| 🟢 Green | Your turn | Shops and factories: income from the bank |
+| 🔴 Red | Others' turns | Cafés: take coins from the player who rolled |
+| 🟣 Purple | Your turn | Major buildings: take coins from opponents. Only one of each per player |
 
+| Dice | Card | Price | Effect |
+| --- | --- | --- | --- |
+| 1 | 🔵 Wheat Field | 1 | Get 1 coin from the bank. |
+| 2 | 🔵 Animal Farm | 1 | Get 1 coin from the bank. |
+| 2–3 | 🟢 Bakery | 1 | Get 1 coin from the bank. |
+| 3 | 🔴 Cafe | 2 | Take 1 coin from the player who rolled. |
+| 4 | 🟢 Shop | 2 | Get 3 coins from the bank. |
+| 5 | 🔵 Forest | 3 | Get 1 coin from the bank. |
+| 6 | 🟣 Stadium | 6 | Take 2 coins from every other player. |
+| 6 | 🟣 TV Center | 7 | Take 5 coins from the richest opponent. |
+| 6 | 🟣 Business Center | 8 | Swap one of your establishments for an opponent's. Purple cards and landmarks cannot be swapped. |
+| 7 | 🟢 Cheese Factory | 5 | Get 3 coins for each of your Animal Farms. |
+| 8 | 🟢 Furniture Factory | 3 | Get 3 coins for each of your Forests and Mines. |
+| 9 | 🔵 Mine | 6 | Get 5 coins from the bank. |
+| 9–10 | 🔴 Restaurant | 3 | Take 2 coins from the player who rolled. |
+| 10 | 🔵 Apple Orchard | 3 | Get 3 coins from the bank. |
+| 11–12 | 🟢 Fruit Market | 2 | Get 2 coins for each of your Wheat Fields and Apple Orchards. |
 
-There are 4 types of enterprises, each generating income differently:
-* Restaurants (Red Cards)
-* Small Enterprises (Blue Cards)
-* Medium Enterprises (Green Cards)
-* Large Enterprises (Purple Cards)
+Click any card on the table to read its full description.
 
-### 3.Build
-During this phase, the active player may (but is not required to) build 1 enterprise 
-or 1 landmark by paying its construction cost. Spent coins are returned to the bank.
+## Playing over the network
 
-**Building Enterprise**
+**Hosting a game**
 
-* To build a new enterprise, pay its cost to the bank and place the card in your city.
-* If you have multiple copies of the same enterprise, stack them together in a column 
-for easy organization.
-* You cannot have more than 1 copy of each large enterprise, but you can own different 
-types of large enterprises.
+1. On the setup screen, set one or more seats to **Network Player**.
+2. Press **Start Game**. The table opens and waits for the other players.
+3. When every network seat is taken, press **Start Game** in the lobby.
 
-**Building Landmark**
-* To build a landmark, pay its construction cost and flip its card to the colored 
-side in your city.
-* Starting from the next turn (of any player), you can use the landmark’s effects.
-* Landmarks can be built in any order.
+**Joining a game**
 
-This turn structure ensures a dynamic and engaging gameplay experience, balancing 
-strategy, resource management, and competition!
+1. Press **Join a Network Game…**.
+2. Games in your local network appear in the list by themselves: press **Join**.
+   For a game in another network, type the address and port shown on the host's screen.
 
-### Payments Between Players
+If you lose the connection, your seat is kept: a bot plays for you until you come back.
 
-If a player can't fully repay another player due to insufficient coins, they 
-must pay whatever they have. The bank does not cover the remaining debt. If 
-the debtor has no coins at all, the owed player receives nothing.
+**Firewall.** The game uses TCP port **47820** for play and UDP port **47821** to find games.
+When you host, the game checks your firewall and tells you what to allow:
 
+- **Windows** asks once whether the game may use the network: allow it on private networks.
+- **macOS** asks for local network access the first time.
+- **Linux** with ufw or firewalld: open both ports.
 
-The order of business activations must be **strictly followed**. **Cafés and 
-restaurants** are activated first. If a player owes coins to another 
-(due to their restaurants), this payment is settled before they collect 
-income from their other businesses.
+## Building from source
 
-### Example of One Player Turn
+You need **Qt 6** (Widgets and Network), **CMake 3.16+** and a **C++20** compiler.
 
-1. The dice result is "3".
-2. The dice activates the effect of opponent red cards.
-3. The debtor does not have enough coins to pay the debt of opponent's card effect,
-so opponent doesn't get any coins.
-4. The player receives one coin for each of his groceries.
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+```
 
-### Sequence of Build Activations
+```bash
+cmake --build build
+```
 
-When a single die roll triggers multiple types of businesses, they must be activated 
-in this specific order:
+Then run `CityBuildingCardGame` from the `build` folder. You can also open `CMakeLists.txt`
+in Qt Creator and press Run.
 
-1. **Cafés & Restaurants (Red cards)**
-2. **Medium Businesses (Green cards)**
-3. **Small Businesses (Blue cards)**
-4. **Large Businesses (Purple cards)**
+Tests are built by default (turn them off with `-DCBCG_BUILD_TESTS=OFF`):
 
-**Important**: If you own multiple copies of the same business card, each one is 
-activated separately whenever the corresponding number is rolled.
+```bash
+ctest --test-dir build
+```
 
-### Multiple Payments
+The native Mac app lives in [`apple/`](apple); see [apple/README.md](apple/README.md) for how to
+build it and how the bots work.
 
-If a player owes coins to multiple opponents simultaneously, the payments are 
-resolved in reverse turn order **(counterclockwise)**. 
+### Project layout
 
-
-The debtor must fully settle the debt with the first opponent before paying 
-the next one. If they lack sufficient funds, they pay what they can to each 
-creditor in sequence, with no compensation from the bank for any remaining 
-unpaid amounts.
-
-### Explanation of the Effects of the Card
-
-**SHOPPING MALL** - This establishment doesn’t produce income on its own but 
-boosts earnings from your shop or cafe-type cards. **The Shopping Mall** enhances 
-all your cards of these types. For example, if you own two **Bakeries**, 
-rolling a **2** or **3** will now grant you **4** coins in total 
-(instead of the usual 2).
-
-**BUSINESS CENTER** - When activated, the current player can swap one of 
-their business cards with an opponent's. They decide which card to offer 
-and which one to request in return. However, the player has the option to 
-decline the exchange and keep their cards as they are.
-
-(Key points: The active player controls the trade, choosing both the card 
-to give and the one to take—or they may choose not to trade at all.)
-
-*Business Center feature is currently in development and not yet available. Stay tuned for updates!*
+| Folder | What's inside |
+| --- | --- |
+| `core/` | The game rules and bots in plain C++20, without Qt |
+| `logic/` | The Qt game session over the rules |
+| `net/` | The network game: host, client, LAN discovery |
+| `ui/` | The Qt interface |
+| `apple/` | The native SwiftUI app for macOS |
+| `translations/` | Interface translations |
+| `tests/` | Tests for the Qt app |
